@@ -4,15 +4,16 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator, das Datenbankschema und das Grundgerüst des Backends sind fertig. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Die übrigen Funktionen werden schrittweise umgesetzt.
 
 ## Funktionen und Projektstand
 
 - [x] Simulator für fünf Maschinen (Temperatur, Geschwindigkeit, Status, Teile und Ausschuss)
 - [x] Datenbankschema für Maschinen, Minutenwerte, Alarme und Alarmverlauf
 - [x] NestJS-Grundgerüst mit verschlüsselter Datenbankverbindung und Statusabfrage (Health Check)
-- [ ] REST-API und Live-Daten über Socket.IO
-- [ ] Speicherung von Minutenwerten in PostgreSQL
+- [x] Datenempfang mit API-Schlüssel und Validierung
+- [x] Speicherung von Minutenwerten in PostgreSQL
+- [ ] REST-API für das Dashboard und Live-Daten über Socket.IO
 - [ ] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
 - [ ] OEE-Berechnung pro Maschine
 - [ ] Dashboard mit Maschinenkarten, Live-Diagrammen und Alarmliste
@@ -72,6 +73,8 @@ Im Testmodus (Dry Run) werden die Maschinendaten nur im Terminal angezeigt und n
 2. Im SQL Editor zuerst den Inhalt von `backend/database/schema.sql` ausführen.
 3. Danach den Inhalt von `backend/database/seed.sql` ausführen. Dadurch werden die fünf Maschinen angelegt.
 
+Wurde `schema.sql` schon ausgeführt, bevor es die Spalte `summary_id` gab, muss zusätzlich `backend/database/migrations/001_add_summary_id.sql` ausgeführt werden. Bei neuen Datenbanken ist das nicht nötig.
+
 Row Level Security (RLS) ist für alle Tabellen aktiviert. Da es keine Zugriffsregeln (Policies) gibt, sind die Daten nicht über die öffentliche API von Supabase zugänglich.
 
 ### Backend starten
@@ -95,6 +98,20 @@ Row Level Security (RLS) ist für alle Tabellen aktiviert. Da es keine Zugriffsr
 Unter <http://localhost:3001/api/health> sollte danach `{"status":"ok","database":"connected"}` erscheinen.
 
 Weitere Befehle: `npm test` (Tests), `npm run typecheck` (Typprüfung) und `npm run lint` (Codeprüfung).
+
+### Simulator mit Backend starten
+
+1. `simulator/.env.example` nach `simulator/.env` kopieren.
+2. Bei `TELEMETRY_API_KEY` denselben Wert wie in `backend/.env` eintragen.
+3. Das Backend starten. Danach in einem zweiten Terminal den Simulator starten:
+
+   ```bash
+   cd simulator
+   npm ci
+   npm start
+   ```
+
+Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen Minutenwert. Das dauert nach dem Minutenwechsel normalerweise nur wenige Sekunden.
 
 ### Zugangsdaten
 

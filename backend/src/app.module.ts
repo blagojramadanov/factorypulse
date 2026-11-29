@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { createDatabaseOptions } from './config/database.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
+import { TelemetryModule } from './telemetry/telemetry.module.js';
 
 @Module({
   imports: [
@@ -13,7 +15,9 @@ import { HealthModule } from './health/health.module.js';
       inject: [ConfigService],
       useFactory: createDatabaseOptions,
     }),
+    ScheduleModule.forRoot(), // needed for @Interval()
     HealthModule,
+    TelemetryModule,
   ],
 })
 export class AppModule {}

@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
@@ -10,6 +10,12 @@ async function bootstrap(): Promise<void> {
 
   // All REST addresses start with /api.
   app.setGlobalPrefix('api');
+
+  // Checks incoming data against the DTO classes.
+  // Unknown fields are rejected, and valid data becomes a DTO object.
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
 
   // CORS: browsers only let our frontend read the responses.
   app.enableCors({ origin: config.get('FRONTEND_URL', { infer: true }) });

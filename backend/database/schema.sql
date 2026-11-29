@@ -18,8 +18,9 @@ CREATE TABLE machines (
 -- Each row covers different seconds, so both rows are included in the OEE.
 CREATE TABLE machine_metrics (
   id               integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  summary_id       uuid NOT NULL UNIQUE,            -- prevents duplicates when saving is repeated
   machine_id       text NOT NULL REFERENCES machines (id),
-  bucket_start     timestamptz NOT NULL,            -- start of the minute
+  bucket_start    timestamptz NOT NULL,            -- start of the minute
   avg_temperature  double precision NOT NULL,
   max_temperature  double precision NOT NULL,       -- highest measured value, not the limit
   avg_speed        double precision NOT NULL,       -- parts per minute
