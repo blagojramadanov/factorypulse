@@ -4,11 +4,12 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator ist fertig. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator und das Datenbankschema sind fertig. Die übrigen Funktionen werden schrittweise umgesetzt.
 
 ## Funktionen und Projektstand
 
 - [x] Simulator für fünf Maschinen (Temperatur, Geschwindigkeit, Status, Teile und Ausschuss)
+- [x] Datenbankschema für Maschinen, Minutenwerte, Alarme und Alarmverlauf
 - [ ] REST-API und Live-Daten über Socket.IO
 - [ ] Speicherung von Minutenwerten in PostgreSQL
 - [ ] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
@@ -63,5 +64,15 @@ npm run dry-run
 ```
 
 Im Testmodus (Dry Run) werden die Maschinendaten nur im Terminal angezeigt und nicht gesendet. Mit `Strg + C` wird der Simulator beendet. Mit `npm run typecheck` lassen sich die TypeScript-Typen prüfen.
+
+### Datenbank einrichten
+
+1. Ein Projekt bei [Supabase](https://supabase.com) anlegen.
+2. Im SQL Editor zuerst den Inhalt von `backend/database/schema.sql` ausführen.
+3. Danach den Inhalt von `backend/database/seed.sql` ausführen. Dadurch werden die fünf Maschinen angelegt.
+
+Row Level Security (RLS) ist für alle Tabellen aktiviert. Da es keine Zugriffsregeln (Policies) gibt, sind die Daten nicht über die öffentliche API von Supabase zugänglich.
+
+### Zugangsdaten
 
 Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgebungsvariablen der Hosting-Plattform, niemals in Git. Die Dateien `.env.example` dienen als Vorlage.
