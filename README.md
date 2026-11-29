@@ -1,0 +1,57 @@
+# FactoryPulse
+
+**Lernprojekt inspiriert von Industrie 4.0**
+
+FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
+
+> **Status: in Entwicklung.** Die Projektstruktur ist angelegt. Die unten beschriebenen Funktionen werden schrittweise umgesetzt.
+
+## Geplante Funktionen
+
+- [ ] Simulator für fünf Maschinen (Temperatur, Geschwindigkeit, Status, Teile und Ausschuss)
+- [ ] REST-API und Live-Daten über Socket.IO
+- [ ] Speicherung von Minutenwerten in PostgreSQL
+- [ ] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
+- [ ] OEE-Berechnung pro Maschine
+- [ ] Dashboard mit Maschinenkarten, Live-Diagrammen und Alarmliste
+- [ ] Optional: KI-gestützter Schichtbericht
+
+## Geplante Architektur
+
+```text
+Simulator ──HTTP POST──► NestJS-Backend ──Socket.IO──► Next.js-Dashboard
+                               │
+                               └──► PostgreSQL (Supabase)
+```
+
+| Ordner | Aufgabe | Technologien |
+|---|---|---|
+| `simulator/` | Erzeugt Maschinendaten | Node.js, TypeScript |
+| `backend/` | Verarbeitet Daten, Alarme und OEE | NestJS, TypeORM, Socket.IO |
+| `frontend/` (folgt) | Zeigt das Dashboard an | Next.js, Tailwind CSS, Recharts |
+
+Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes erhält eine eigene `package.json` und kann unabhängig gestartet werden.
+
+## OEE-Berechnung
+
+**OEE = Verfügbarkeit × Leistung × Qualität**
+
+| Faktor | Formel |
+|---|---|
+| Verfügbarkeit | Laufzeit ÷ erfasste Gesamtzeit |
+| Leistung | Produzierte Teile ÷ (ideale Teile pro Minute × Laufzeit in Minuten) |
+| Qualität | Gutteile ÷ produzierte Teile |
+
+Vereinfachung: Die gesamte erfasste Zeit gilt als geplante Produktionszeit. Zeiträume ohne Daten werden nicht berücksichtigt.
+
+## Bewusste Grenzen
+
+- Die Maschinendaten sind simuliert. In einer echten Fabrik kämen zum Beispiel OPC UA oder MQTT infrage.
+- Es ist keine Benutzeranmeldung vorgesehen. Wer Zugriff auf die Demo hat, wird Alarme quittieren können.
+- Eskalationen sollen nur in der Anwendung angezeigt werden. Ein Versand per E-Mail oder SMS ist nicht vorgesehen.
+
+## Installation
+
+Die Anleitung wird ergänzt, sobald die ersten Teilprojekte lauffähig sind. Die Entwicklung erfolgt mit Node.js 26.
+
+Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgebungsvariablen der Hosting-Plattform, niemals in Git. Die Dateien `.env.example` dienen als Vorlage.

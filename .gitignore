@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Secrets: ignore every .env file, but keep the templates
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Local tools and operating system files
+.vercel/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
