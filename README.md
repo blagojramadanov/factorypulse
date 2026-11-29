@@ -4,11 +4,11 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Die Projektstruktur ist angelegt. Die unten beschriebenen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator ist fertig. Die übrigen Funktionen werden schrittweise umgesetzt.
 
-## Geplante Funktionen
+## Funktionen und Projektstand
 
-- [ ] Simulator für fünf Maschinen (Temperatur, Geschwindigkeit, Status, Teile und Ausschuss)
+- [x] Simulator für fünf Maschinen (Temperatur, Geschwindigkeit, Status, Teile und Ausschuss)
 - [ ] REST-API und Live-Daten über Socket.IO
 - [ ] Speicherung von Minutenwerten in PostgreSQL
 - [ ] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
@@ -52,6 +52,16 @@ Vereinfachung: Die gesamte erfasste Zeit gilt als geplante Produktionszeit. Zeit
 
 ## Installation
 
-Die Anleitung wird ergänzt, sobald die ersten Teilprojekte lauffähig sind. Die Entwicklung erfolgt mit Node.js 26.
+Voraussetzung ist Node.js 26 oder neuer. Die Anleitung wird mit jedem fertigen Teilprojekt ergänzt.
+
+### Simulator ohne Backend testen
+
+```bash
+cd simulator
+npm ci
+npm run dry-run
+```
+
+Im Testmodus (Dry Run) werden die Maschinendaten nur im Terminal angezeigt und nicht gesendet. Mit `Strg + C` wird der Simulator beendet. Mit `npm run typecheck` lassen sich die TypeScript-Typen prüfen.
 
 Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgebungsvariablen der Hosting-Plattform, niemals in Git. Die Dateien `.env.example` dienen als Vorlage.
