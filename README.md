@@ -4,7 +4,7 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Bei zu hoher Temperatur entsteht ein Alarm, der quittiert werden kann und sonst eskaliert. Die übrigen Funktionen werden schrittweise umgesetzt.
 
 ## Funktionen und Projektstand
 
@@ -14,7 +14,7 @@ FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fün
 - [x] Datenempfang mit API-Schlüssel und Validierung
 - [x] Speicherung von Minutenwerten in PostgreSQL
 - [x] REST-API für das Dashboard und Live-Daten über Socket.IO
-- [ ] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
+- [x] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
 - [ ] OEE-Berechnung pro Maschine
 - [ ] Dashboard mit Maschinenkarten, Live-Diagrammen und Alarmliste
 - [ ] Optional: KI-gestützter Schichtbericht
@@ -44,8 +44,21 @@ Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes erhäl
 | `GET /api/machines` | Stammdaten und letzter Zustand aller Maschinen (`live` ist `null`, solange seit dem Start des Backends keine Daten empfangen wurden) |
 | `GET /api/machines/:id/metrics?minutes=60` | Gespeicherte Werte der letzten abgeschlossenen Minuten (1 bis 1440, Standard: 60) |
 | Socket.IO-Event `machine:update` | Liste der geänderten Maschinen mit Status, Temperatur, Geschwindigkeit und Zeitpunkt, höchstens einmal pro Sekunde |
+| `GET /api/alarms?limit=50` | Alle offenen und die neuesten geschlossenen Alarme, jeweils mit Verlauf (`limit` gilt nur für geschlossene Alarme: 1 bis 200, Standard: 50) |
+| `POST /api/alarms/:id/acknowledge` | Quittiert einen Alarm. Eine wiederholte Anfrage ändert nichts. |
+| Socket.IO-Events `alarm:created` und `alarm:updated` | Neuer oder geänderter Alarm mit Verlauf |
 
-Im Browser kann nur die in `FRONTEND_URL` eingetragene Website auf diese Daten zugreifen. Das ersetzt keine Benutzeranmeldung, da Programme außerhalb des Browsers die Daten weiterhin abrufen können.
+Im Browser kann nur die in `FRONTEND_URL` eingetragene Website auf diese Daten zugreifen und Alarme quittieren. Das ersetzt keine Benutzeranmeldung, da Programme außerhalb des Browsers die Schnittstellen weiterhin nutzen können.
+
+## Temperaturalarme
+
+- **Auslösen:** Ein Alarm entsteht, wenn die Temperatur über dem Grenzwert der Maschine liegt.
+- **Beheben:** Als behoben gilt er erst, wenn die Temperatur mindestens 5 °C unter dem Grenzwert liegt. Diese Hysterese verhindert, dass kleine Messschwankungen den Alarm ständig ein- und ausschalten.
+- **Quittieren:** Damit bestätigt jemand, den Alarm gesehen zu haben. Die Eskalation wird beendet.
+- **Schließen:** Ein Alarm ist erst geschlossen, wenn er quittiert **und** behoben ist. Wird die Maschine vorher erneut zu heiß, wird ein bereits behobener Alarm wieder aktiv. Nach dem Schließen entsteht ein neuer Alarm.
+- **Eskalieren:** Ein neuer Alarm hat Stufe 1. Solange ihn niemand quittiert, steigt die Stufe alle zwei Minuten, auch wenn die Maschine schon abgekühlt ist: Maschinenbediener (1), Schichtleiter (2), Produktionsleiter (3). Da der nächste Zeitpunkt in der Datenbank steht, geht die Eskalation auch nach einem Neustart des Backends weiter.
+
+Jede Änderung wird zusammen mit einem Eintrag im Alarmverlauf in einer Transaktion gespeichert.
 
 ## OEE-Berechnung
 
@@ -62,8 +75,9 @@ Vereinfachung: Die gesamte erfasste Zeit gilt als geplante Produktionszeit. Zeit
 ## Bewusste Grenzen
 
 - Die Maschinendaten sind simuliert. In einer echten Fabrik kämen zum Beispiel OPC UA oder MQTT infrage.
-- Es ist keine Benutzeranmeldung vorgesehen. Wer Zugriff auf die Demo hat, wird Alarme quittieren können.
+- Es ist keine Benutzeranmeldung vorgesehen. Wer Zugriff auf die Demo hat, kann Alarme quittieren.
 - Eskalationen sollen nur in der Anwendung angezeigt werden. Ein Versand per E-Mail oder SMS ist nicht vorgesehen.
+- Wird eine Maschine während eines Datenbankausfalls nur kurz zu heiß, kann dieser Alarm fehlen. Ist sie danach noch zu heiß, wird der Alarm nachträglich angelegt.
 
 ## Installation
 
@@ -124,6 +138,8 @@ Weitere Befehle: `npm test` (Tests), `npm run typecheck` (Typprüfung) und `npm 
    ```
 
 Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen Minutenwert. Das dauert nach dem Minutenwechsel normalerweise nur wenige Sekunden.
+
+Um einen Alarm zu testen, in `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-01` eintragen und den Simulator neu starten. Nach etwa 30 Sekunden sollte der Alarm unter <http://localhost:3001/api/alarms> erscheinen.
 
 ### Zugangsdaten
 

@@ -4,6 +4,6 @@ import { LiveService } from './live.service.js';
 
 @Module({
   providers: [LiveGateway, LiveService],
-  exports: [LiveService],
+  exports: [LiveGateway, LiveService],
 })
 export class LiveModule {}

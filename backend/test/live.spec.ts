@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AlarmsService } from '../src/alarms/alarms.service.js';
 import type { LiveGateway } from '../src/live/live.gateway.js';
 import { LiveModule } from '../src/live/live.module.js';
 import { LiveService, SEND_INTERVAL_MS } from '../src/live/live.service.js';
@@ -103,10 +104,12 @@ describe('LiveService', () => {
 describe('TelemetryService', () => {
   const add = vi.fn();
   const update = vi.fn();
+  const checkReadings = vi.fn();
   const service = new TelemetryService(
     { findById: (id: string) => (id === 'M-01' ? {} : undefined) } as unknown as MachinesService,
     { add } as unknown as MetricsService,
     { update } as unknown as LiveService,
+    { checkReadings } as unknown as AlarmsService,
   );
 
   beforeEach(() => {
@@ -119,6 +122,7 @@ describe('TelemetryService', () => {
 
     expect(update).toHaveBeenCalledExactlyOnceWith(readings, expect.any(Date));
     expect(add.mock.calls).toEqual(update.mock.calls);
+    expect(checkReadings.mock.calls).toEqual(update.mock.calls);
   });
 
   it.each([
@@ -129,6 +133,7 @@ describe('TelemetryService', () => {
 
     expect(add).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
+    expect(checkReadings).not.toHaveBeenCalled();
   });
 });
 

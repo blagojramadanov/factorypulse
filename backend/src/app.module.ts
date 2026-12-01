@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AlarmsModule } from './alarms/alarms.module.js';
 import { createDatabaseOptions } from './config/database.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
@@ -17,6 +18,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     }),
     ScheduleModule.forRoot(), // needed for @Interval()
     HealthModule,
+    AlarmsModule,
     TelemetryModule,
   ],
 })
