@@ -12,6 +12,16 @@ export function getMinuteStart(time: Date): Date {
   return new Date(Math.floor(time.getTime() / MINUTE_MS) * MINUTE_MS);
 }
 
+// Returns the time range of the last complete minutes ("end" is not included).
+// The current minute is not complete yet, so the range ends before it.
+// This matters after a restart, when part of it may already be saved.
+// Example: 2 minutes at 10:15:42 → from 10:13:00 up to, but not including, 10:15:00
+export function getLastCompleteMinutes(now: Date, minutes: number): { start: Date; end: Date } {
+  const end = getMinuteStart(now);
+  const start = new Date(end.getTime() - minutes * MINUTE_MS);
+  return { start, end };
+}
+
 // Collects the readings of one machine during one minute.
 // It only stores running totals, not every single reading.
 export class MinuteSummary {

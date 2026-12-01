@@ -2,12 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { And, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { MachineMetric } from '../telemetry/machine-metric.entity.js';
-import { getMinuteStart } from '../telemetry/minute-summary.js';
+import { getLastCompleteMinutes } from '../telemetry/minute-summary.js';
 
 // One point in a chart. The dashboard does not need the internal IDs.
 export type MetricPoint = Omit<MachineMetric, 'id' | 'summaryId' | 'machineId'>;
-
-const MINUTE_MS = 60_000;
 
 // Loads saved minute summaries for the charts.
 @Injectable()
@@ -18,10 +16,7 @@ export class MetricsHistoryService {
   ) {}
 
   async getHistory(machineId: string, minutes: number): Promise<MetricPoint[]> {
-    // The current minute is not complete yet, so the time range ends before it.
-    // This matters after a restart, when part of it may already be saved.
-    const end = getMinuteStart(new Date());
-    const start = new Date(end.getTime() - minutes * MINUTE_MS);
+    const { start, end } = getLastCompleteMinutes(new Date(), minutes);
 
     const rows = await this.metricRepository.find({
       where: { machineId, bucketStart: And(MoreThanOrEqual(start), LessThan(end)) },

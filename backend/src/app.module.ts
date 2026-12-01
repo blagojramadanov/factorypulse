@@ -6,6 +6,7 @@ import { AlarmsModule } from './alarms/alarms.module.js';
 import { createDatabaseOptions } from './config/database.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
+import { OeeModule } from './oee/oee.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     ScheduleModule.forRoot(), // needed for @Interval()
     HealthModule,
     AlarmsModule,
+    OeeModule,
     TelemetryModule,
   ],
 })

@@ -4,7 +4,7 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Bei zu hoher Temperatur entsteht ein Alarm, der quittiert werden kann und sonst eskaliert. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Bei zu hoher Temperatur entsteht ein Alarm, der quittiert werden kann und sonst eskaliert. Aus den Minutenwerten berechnet das Backend die OEE jeder Maschine. Die übrigen Funktionen werden schrittweise umgesetzt.
 
 ## Funktionen und Projektstand
 
@@ -15,7 +15,7 @@ FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fün
 - [x] Speicherung von Minutenwerten in PostgreSQL
 - [x] REST-API für das Dashboard und Live-Daten über Socket.IO
 - [x] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
-- [ ] OEE-Berechnung pro Maschine
+- [x] OEE-Berechnung pro Maschine
 - [ ] Dashboard mit Maschinenkarten, Live-Diagrammen und Alarmliste
 - [ ] Optional: KI-gestützter Schichtbericht
 
@@ -47,6 +47,8 @@ Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes erhäl
 | `GET /api/alarms?limit=50` | Alle offenen und die neuesten geschlossenen Alarme, jeweils mit Verlauf (`limit` gilt nur für geschlossene Alarme: 1 bis 200, Standard: 50) |
 | `POST /api/alarms/:id/acknowledge` | Quittiert einen Alarm. Eine wiederholte Anfrage ändert nichts. |
 | Socket.IO-Events `alarm:created` und `alarm:updated` | Neuer oder geänderter Alarm mit Verlauf |
+| `GET /api/oee?minutes=480` | OEE aller Maschinen für die letzten abgeschlossenen Minuten (1 bis 1440, Standard: 480, also 8 Stunden) |
+| `GET /api/machines/:id/oee?minutes=480` | OEE einer Maschine, mit denselben Werten |
 
 Im Browser kann nur die in `FRONTEND_URL` eingetragene Website auf diese Daten zugreifen und Alarme quittieren. Das ersetzt keine Benutzeranmeldung, da Programme außerhalb des Browsers die Schnittstellen weiterhin nutzen können.
 
@@ -70,7 +72,27 @@ Jede Änderung wird zusammen mit einem Eintrag im Alarmverlauf in einer Transakt
 | Leistung | Produzierte Teile ÷ (ideale Teile pro Minute × Laufzeit in Minuten) |
 | Qualität | Gutteile ÷ produzierte Teile |
 
-Vereinfachung: Die gesamte erfasste Zeit gilt als geplante Produktionszeit. Zeiträume ohne Daten werden nicht berücksichtigt.
+Vereinfachung: Die gesamte erfasste Zeit gilt als geplante Produktionszeit. Leerlauf und Störungen verringern deshalb die Verfügbarkeit. Zeiträume ohne Daten werden nicht berücksichtigt.
+
+**Beispiel** (ideal: 12 Teile pro Minute): In 60 Minuten läuft eine Maschine 48 Minuten und produziert 540 Teile, davon 27 Ausschuss.
+
+- Verfügbarkeit: 48 ÷ 60 = 80 %
+- Leistung: 540 ÷ (12 × 48) = 93,75 %
+- Qualität: 513 ÷ 540 = 95 %
+- **OEE: 71,25 %**
+
+**Zeitraum:** Standardmäßig zählen die letzten 8 Stunden, eine typische Schichtlänge. Dieser Zeitraum wandert mit der aktuellen Uhrzeit mit und entspricht keiner festen Schicht. Zuerst werden alle Werte des Zeitraums addiert, erst danach wird gerechnet. Ein Durchschnitt der Minutenprozente wäre falsch, weil Minuten mit wenigen Teilen dann genauso viel zählen würden wie Minuten mit vielen.
+
+**Sonderfälle:** Die Schnittstellen liefern Anteile statt Prozentwerte (`0.8` = 80 %). `null` bedeutet „nicht berechenbar“, `0` ist ein echtes Ergebnis.
+
+| Fall | Verfügbarkeit | Leistung | Qualität | OEE |
+|---|---|---|---|---|
+| Keine Daten | `null` | `null` | `null` | `null` |
+| Keine Laufzeit und keine Teile | `0` | `null` | `null` | `0` |
+| Laufzeit, aber keine Teile | berechnet | `0` | `null` | `0` |
+| Nur Ausschuss | berechnet | berechnet | `0` | `0` |
+
+Die Leistung wird nicht auf 100 % begrenzt. Ein höherer Wert kann bedeuten, dass der Idealwert zu niedrig ist. Auch bei sehr kurzen Laufzeiten kann er vorkommen.
 
 ## Bewusste Grenzen
 
