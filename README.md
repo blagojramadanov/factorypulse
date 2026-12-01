@@ -4,7 +4,7 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Die übrigen Funktionen werden schrittweise umgesetzt.
 
 ## Funktionen und Projektstand
 
@@ -13,7 +13,7 @@ FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fün
 - [x] NestJS-Grundgerüst mit verschlüsselter Datenbankverbindung und Statusabfrage (Health Check)
 - [x] Datenempfang mit API-Schlüssel und Validierung
 - [x] Speicherung von Minutenwerten in PostgreSQL
-- [ ] REST-API für das Dashboard und Live-Daten über Socket.IO
+- [x] REST-API für das Dashboard und Live-Daten über Socket.IO
 - [ ] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
 - [ ] OEE-Berechnung pro Maschine
 - [ ] Dashboard mit Maschinenkarten, Live-Diagrammen und Alarmliste
@@ -34,6 +34,18 @@ Simulator ──HTTP POST──► NestJS-Backend ──Socket.IO──► Next.
 | `frontend/` (folgt) | Zeigt das Dashboard an | Next.js, Tailwind CSS, Recharts |
 
 Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes erhält eine eigene `package.json` und kann unabhängig gestartet werden.
+
+## Schnittstellen für das Dashboard
+
+Über REST lädt das Dashboard den Anfangszustand und den Verlauf. Danach sendet das Backend Änderungen über Socket.IO.
+
+| Schnittstelle | Inhalt |
+|---|---|
+| `GET /api/machines` | Stammdaten und letzter Zustand aller Maschinen (`live` ist `null`, solange seit dem Start des Backends keine Daten empfangen wurden) |
+| `GET /api/machines/:id/metrics?minutes=60` | Gespeicherte Werte der letzten abgeschlossenen Minuten (1 bis 1440, Standard: 60) |
+| Socket.IO-Event `machine:update` | Liste der geänderten Maschinen mit Status, Temperatur, Geschwindigkeit und Zeitpunkt, höchstens einmal pro Sekunde |
+
+Im Browser kann nur die in `FRONTEND_URL` eingetragene Website auf diese Daten zugreifen. Das ersetzt keine Benutzeranmeldung, da Programme außerhalb des Browsers die Daten weiterhin abrufen können.
 
 ## OEE-Berechnung
 

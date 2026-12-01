@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import type { Env } from './config/env.js';
+import { SocketIoAdapter } from './live/socket-io.adapter.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -18,7 +19,11 @@ async function bootstrap(): Promise<void> {
   );
 
   // CORS: browsers only let our frontend read the responses.
-  app.enableCors({ origin: config.get('FRONTEND_URL', { infer: true }) });
+  const frontendUrl = config.get('FRONTEND_URL', { infer: true });
+  app.enableCors({ origin: frontendUrl });
+
+  // Live data uses the same CORS rule, plus an origin check for WebSocket connections.
+  app.useWebSocketAdapter(new SocketIoAdapter(app, frontendUrl));
 
   // Lets NestJS clean up before it stops, for example close database connections.
   app.enableShutdownHooks();

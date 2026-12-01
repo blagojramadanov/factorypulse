@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { LiveService } from '../live/live.service.js';
 import { MachinesService } from '../machines/machines.service.js';
 import { MetricsService } from './metrics.service.js';
 import type { ReadingDto } from './telemetry.dto.js';
@@ -9,6 +10,7 @@ export class TelemetryService {
   constructor(
     private readonly machinesService: MachinesService,
     private readonly metricsService: MetricsService,
+    private readonly liveService: LiveService,
   ) {}
 
   process(readings: ReadingDto[]): void {
@@ -18,7 +20,9 @@ export class TelemetryService {
     }
 
     // We use the server's time, so a wrong clock on the sender does not matter.
-    this.metricsService.add(readings, new Date());
+    const receivedAt = new Date();
+    this.metricsService.add(readings, receivedAt);
+    this.liveService.update(readings, receivedAt);
   }
 
   // These rules compare values with other data, so simple DTO rules are not enough.

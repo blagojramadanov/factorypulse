@@ -27,6 +27,10 @@ export class MachinesService implements OnModuleInit {
     }
   }
 
+  findAll(): Machine[] {
+    return [...this.machines.values()];
+  }
+
   findById(id: string): Machine | undefined {
     return this.machines.get(id);
   }
