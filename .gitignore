@@ -6,6 +6,8 @@ dist/
 .next/
 coverage/
 *.tsbuildinfo
+# Created again by Next.js when it starts
+next-env.d.ts
 
 # Secrets: ignore every .env file, but keep the templates
 .env

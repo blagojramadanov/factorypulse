@@ -4,7 +4,7 @@
 
 FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Bei zu hoher Temperatur entsteht ein Alarm, der quittiert werden kann und sonst eskaliert. Aus den Minutenwerten berechnet das Backend die OEE jeder Maschine. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Bei zu hoher Temperatur entsteht ein Alarm, der quittiert werden kann und sonst eskaliert. Aus den Minutenwerten berechnet das Backend die OEE jeder Maschine. Ein erstes Dashboard zeigt den Zustand der Maschinen an. Die übrigen Funktionen werden schrittweise umgesetzt.
 
 ## Funktionen und Projektstand
 
@@ -31,7 +31,7 @@ Simulator ──HTTP POST──► NestJS-Backend ──Socket.IO──► Next.
 |---|---|---|
 | `simulator/` | Erzeugt Maschinendaten | Node.js, TypeScript |
 | `backend/` | Verarbeitet Daten, Alarme und OEE | NestJS, TypeORM, Socket.IO |
-| `frontend/` (folgt) | Zeigt das Dashboard an | Next.js, Tailwind CSS, Recharts |
+| `frontend/` (in Arbeit) | Zeigt das Dashboard an | Next.js, React, Tailwind CSS (folgen: Recharts, Socket.IO) |
 
 Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes erhält eine eigene `package.json` und kann unabhängig gestartet werden.
 
@@ -162,6 +162,23 @@ Weitere Befehle: `npm test` (Tests), `npm run typecheck` (Typprüfung) und `npm 
 Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen Minutenwert. Das dauert nach dem Minutenwechsel normalerweise nur wenige Sekunden.
 
 Um einen Alarm zu testen, in `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-01` eintragen und den Simulator neu starten. Nach etwa 30 Sekunden sollte der Alarm unter <http://localhost:3001/api/alarms> erscheinen.
+
+### Dashboard starten
+
+1. `frontend/.env.example` nach `frontend/.env.local` kopieren. Dort steht nur die Adresse des Backends. Sie ist für alle sichtbar, die das Dashboard öffnen, und darf deshalb kein Geheimnis sein.
+2. Backend und Simulator starten. Danach in einem weiteren Terminal das Dashboard starten:
+
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+3. <http://localhost:3000> im Browser öffnen.
+
+Zurzeit zeigt das Dashboard Status, Temperatur und Geschwindigkeit jeder Maschine. Neue Werte erscheinen erst nach dem Neuladen der Seite. Live-Daten, OEE, Diagramme und Alarme folgen.
+
+Weitere Befehle: `npm test`, `npm run typecheck`, `npm run lint` und `npm run build`.
 
 ### Zugangsdaten
 

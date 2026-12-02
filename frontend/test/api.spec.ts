@@ -1,0 +1,60 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, getMachines } from '../src/lib/api';
+import { ConfigError } from '../src/lib/config';
+
+const machines = [
+  { id: 'M-01', name: 'CNC-Fräse 1', idealRatePerMin: 12, maxTemperature: 80, live: null },
+];
+
+// Replaces the real fetch(), so no backend is needed.
+const fetchMock = vi.fn<typeof fetch>();
+
+describe('getMachines', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://localhost:3001/');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('loads the machines from the backend', async () => {
+    fetchMock.mockResolvedValue(Response.json(machines));
+
+    expect(await getMachines()).toEqual(machines);
+    const [url, options] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBeInstanceOf(URL);
+    expect((url as URL).href).toBe('http://localhost:3001/api/machines');
+    expect(options?.signal).toBeInstanceOf(AbortSignal); // a timeout is set
+  });
+
+  it('reports an error answer of the backend', async () => {
+    fetchMock.mockResolvedValue(new Response('error', { status: 500 }));
+
+    await expect(getMachines()).rejects.toThrow(
+      new ApiError('Das Backend hat einen Fehler gemeldet (HTTP 500).'),
+    );
+  });
+
+  it('reports a backend that is not reachable', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+
+    await expect(getMachines()).rejects.toThrow(/nicht erreichbar/);
+  });
+
+  it('reports a timeout', async () => {
+    fetchMock.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+
+    await expect(getMachines()).rejects.toThrow(/Zeitüberschreitung/);
+  });
+
+  it('does not call the backend without a valid address', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', '');
+
+    await expect(getMachines()).rejects.toThrow(ConfigError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
