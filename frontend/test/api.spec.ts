@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, getMachines } from '../src/lib/api';
+import { ApiError, getMachines, getOee } from '../src/lib/api';
 import { ConfigError } from '../src/lib/config';
 
 const machines = [
@@ -56,5 +56,39 @@ describe('getMachines', () => {
 
     await expect(getMachines()).rejects.toThrow(ConfigError);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('getOee', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://localhost:3001');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for the chosen period', async () => {
+    const oee = [
+      {
+        machineId: 'M-01',
+        availability: null,
+        performance: null,
+        quality: null,
+        oee: null,
+        recordedSeconds: 0,
+        runningSeconds: 0,
+        totalParts: 0,
+        scrapParts: 0,
+      },
+    ];
+    fetchMock.mockResolvedValue(Response.json(oee));
+
+    expect(await getOee(60)).toEqual(oee);
+    const [url] = fetchMock.mock.calls[0] ?? [];
+    expect((url as URL).href).toBe('http://localhost:3001/api/oee?minutes=60');
   });
 });

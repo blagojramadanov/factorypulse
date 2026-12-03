@@ -1,4 +1,6 @@
 import {
+  formatDuration,
+  formatPercent,
   formatSpeed,
   formatTemperature,
   formatUpdatedAt,
@@ -6,7 +8,11 @@ import {
   STATUS_LABELS,
 } from '@/lib/format';
 import type { StatusKey } from '@/lib/format';
-import type { MachineWithState } from '@/lib/types';
+import type { MachineOee, MachineWithState } from '@/lib/types';
+
+// OEE of one card. "ready" with value undefined = the machine is missing in the answer.
+export type CardOee =
+  { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; value: MachineOee | undefined };
 
 // Tailwind only includes classes that appear in full somewhere in the code,
 // so each colour is written out here instead of being put together.
@@ -20,9 +26,11 @@ const STATUS_STYLES: Record<StatusKey, string> = {
 interface MachineCardProps {
   machine: MachineWithState;
   now: Date; // used to decide whether the date of the last update is shown
+  oee: CardOee;
+  periodLabel: string; // for example "8 h"
 }
 
-export function MachineCard({ machine, now }: MachineCardProps) {
+export function MachineCard({ machine, now, oee, periodLabel }: MachineCardProps) {
   const { live } = machine;
   const status = getStatusKey(live);
 
@@ -63,11 +71,59 @@ export function MachineCard({ machine, now }: MachineCardProps) {
         </div>
       </dl>
 
+      <OeeSection oee={oee} periodLabel={periodLabel} />
+
       <p className="mt-auto pt-4 text-xs text-slate-500">
         {live
           ? `Aktualisiert: ${formatUpdatedAt(live.updatedAt, now)}`
           : 'Seit dem Start des Backends wurden noch keine Daten empfangen.'}
       </p>
     </article>
+  );
+}
+
+// OEE part of the card, below a line
+function OeeSection({ oee, periodLabel }: { oee: CardOee; periodLabel: string }) {
+  // The numbers, if there are any. oee = null means: no data in this period.
+  const data = oee.kind === 'ready' && oee.value?.oee != null ? oee.value : null;
+
+  // Text instead of numbers
+  let note = 'Keine Daten im Zeitraum';
+  if (oee.kind === 'loading') note = 'lädt …';
+  if (oee.kind === 'error') note = 'nicht verfügbar';
+
+  return (
+    <section className="mt-4 border-t border-slate-200 pt-3 text-sm">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-slate-500">OEE ({periodLabel})</h3>
+        {data ? (
+          <p className="text-lg font-semibold text-slate-900">{formatPercent(data.oee)}</p>
+        ) : (
+          <p className="text-right text-slate-500">{note}</p>
+        )}
+      </div>
+
+      {data && (
+        <dl className="mt-2 space-y-1">
+          <div className="flex justify-between">
+            <dt className="text-slate-500">Verfügbarkeit</dt>
+            <dd className="text-slate-700">{formatPercent(data.availability)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-slate-500">Leistung</dt>
+            <dd className="text-slate-700">{formatPercent(data.performance)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-slate-500">Qualität</dt>
+            <dd className="text-slate-700">{formatPercent(data.quality)}</dd>
+          </div>
+          <div className="flex justify-between">
+            {/* Shows when "1 h" is really based on only a few minutes of data */}
+            <dt className="text-slate-500">Datenbasis</dt>
+            <dd className="text-slate-700">{formatDuration(data.recordedSeconds)}</dd>
+          </div>
+        </dl>
+      )}
+    </section>
   );
 }

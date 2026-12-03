@@ -15,6 +15,25 @@ export function formatSpeed(value: number): string {
   return `${oneDecimal.format(value)} Teile/min`;
 }
 
+// 0.724 becomes "72,4 %". null (cannot be calculated) becomes "–", but 0 stays "0,0 %":
+// a real 0 is a result and must be visible.
+// Values above 100 % are shown as they are (performance is not limited in the backend).
+export function formatPercent(fraction: number | null): string {
+  return fraction === null ? '–' : `${oneDecimal.format(fraction * 100)} %`;
+}
+
+// 28 680 seconds becomes "7 h 58 min". Only full minutes are shown.
+export function formatDuration(seconds: number): string {
+  const totalMinutes = Math.floor(seconds / 60);
+  if (seconds > 0 && totalMinutes === 0) return 'unter 1 min';
+
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  if (minutes === 0) return `${hours} h`;
+  return `${hours} h ${minutes} min`;
+}
+
 // The text is always shown, so the status does not depend on the colour alone.
 export const STATUS_LABELS = {
   running: 'Läuft',

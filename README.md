@@ -176,7 +176,7 @@ Um einen Alarm zu testen, in `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-0
 
 3. <http://localhost:3000> im Browser öffnen.
 
-Zurzeit zeigt das Dashboard Status, Temperatur und Geschwindigkeit jeder Maschine. Die Werte werden live über Socket.IO aktualisiert, ohne die Seite neu zu laden. Oben steht, ob die Live-Verbindung besteht. Nach einem Verbindungsabbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand. OEE, Diagramme und Alarme folgen.
+Zurzeit zeigt das Dashboard Status, Temperatur und Geschwindigkeit jeder Maschine. Die Werte werden live über Socket.IO aktualisiert, ohne die Seite neu zu laden. Oben steht, ob die Live-Verbindung besteht. Nach einem Verbindungsabbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand. Jede Karte zeigt außerdem die OEE mit Verfügbarkeit, Leistung und Qualität für die letzte Stunde, die letzten 8 oder 24 Stunden (einmal pro Minute aktualisiert). Diagramme und Alarme folgen.
 
 Weitere Befehle: `npm test`, `npm run typecheck`, `npm run lint` und `npm run build`.
 

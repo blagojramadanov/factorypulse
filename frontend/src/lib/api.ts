@@ -1,5 +1,5 @@
 import { getBackendUrl } from './config';
-import type { MachineWithState } from './types';
+import type { MachineOee, MachineWithState } from './types';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -9,6 +9,11 @@ export class ApiError extends Error {}
 // GET /api/machines: master data and latest state of all machines
 export function getMachines(): Promise<MachineWithState[]> {
   return getJson<MachineWithState[]>('/api/machines');
+}
+
+// GET /api/oee?minutes=480: OEE of all machines over the last complete minutes
+export function getOee(minutes: number): Promise<MachineOee[]> {
+  return getJson<MachineOee[]>(`/api/oee?minutes=${minutes}`);
 }
 
 async function getJson<T>(path: string): Promise<T> {

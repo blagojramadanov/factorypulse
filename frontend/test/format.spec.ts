@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackendUrl } from '../src/lib/config';
 import {
+  formatDuration,
+  formatPercent,
   formatSpeed,
   formatTemperature,
   formatUpdatedAt,
@@ -15,6 +17,36 @@ describe('number formats', () => {
     expect(formatTemperature(-3.25)).toBe('-3,3 °C');
     expect(formatSpeed(11.2)).toBe('11,2 Teile/min');
     expect(formatSpeed(0)).toBe('0,0 Teile/min');
+  });
+});
+
+describe('formatPercent', () => {
+  it('shows a fraction as a percentage with one decimal place', () => {
+    expect(formatPercent(0.724)).toBe('72,4 %');
+    expect(formatPercent(1)).toBe('100,0 %');
+  });
+
+  it('shows 0 as a real result, but null as "–"', () => {
+    expect(formatPercent(0)).toBe('0,0 %');
+    expect(formatPercent(null)).toBe('–');
+  });
+
+  it('does not limit values above 100 %', () => {
+    expect(formatPercent(1.042)).toBe('104,2 %');
+  });
+});
+
+describe('formatDuration', () => {
+  it.each([
+    [0, '0 min'],
+    [49, 'unter 1 min'],
+    [720, '12 min'],
+    [3600, '1 h'],
+    [28_680, '7 h 58 min'],
+    [86_400, '24 h'],
+    [119, '1 min'], // only full minutes
+  ])('shows %i seconds as "%s"', (seconds, text) => {
+    expect(formatDuration(seconds)).toBe(text);
   });
 });
 

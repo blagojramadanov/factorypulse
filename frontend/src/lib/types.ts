@@ -17,6 +17,21 @@ export interface MachineUpdate extends LiveState {
   machineId: string;
 }
 
+// One entry of GET /api/oee (backend: src/oee/oee.service.ts and calculate-oee.ts).
+// The factors are fractions: 0.8 means 80 %.
+// null = cannot be calculated (for example no data), 0 = measured, and the result is 0.
+export interface MachineOee {
+  machineId: string;
+  availability: number | null;
+  performance: number | null; // not limited to 1, can be above 100 %
+  quality: number | null;
+  oee: number | null;
+  recordedSeconds: number; // how much data the values are based on
+  runningSeconds: number;
+  totalParts: number;
+  scrapParts: number;
+}
+
 // One entry of GET /api/machines (backend: src/machines/machines.controller.ts)
 export interface MachineWithState {
   id: string;

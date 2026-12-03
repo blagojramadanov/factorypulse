@@ -9,6 +9,11 @@ import type { MachineWithState } from '@/lib/types';
 import { ConnectionStatus } from './connection-status';
 import type { ConnectionState } from './connection-status';
 import { MachineCard } from './machine-card';
+import type { CardOee } from './machine-card';
+import { DEFAULT_PERIOD, getPeriodLabel, PeriodSelect } from './period-select';
+import type { PeriodMinutes } from './period-select';
+import { useOee } from './use-oee';
+import type { OeeResult } from './use-oee';
 
 // Exactly one of these states applies at any time.
 // receivedAt = when the browser last received data (REST or live).
@@ -46,9 +51,19 @@ function withLoadResult(current: LoadState, result: LoadResult): LoadState {
   return { ...result, machines };
 }
 
+// OEE of one machine for its card
+function getCardOee(oee: OeeResult, machineId: string): CardOee {
+  if (oee.byMachine) return { kind: 'ready', value: oee.byMachine.get(machineId) };
+  return oee.failed ? { kind: 'error' } : { kind: 'loading' };
+}
+
 export function Dashboard() {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [connection, setConnection] = useState<ConnectionState>('connecting');
+  const [period, setPeriod] = useState<PeriodMinutes>(DEFAULT_PERIOD);
+
+  // Loaded separately from the machines: if the OEE fails, the live data still works.
+  const oee = useOee(period);
 
   // Runs once, after the page has appeared in the browser:
   // loads the start data via REST and opens the live connection.
@@ -138,7 +153,17 @@ export function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <ConnectionStatus state={connection} />
+      {/* flex-wrap: on narrow screens the period buttons move below the status */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ConnectionStatus state={connection} />
+        <PeriodSelect value={period} onChange={setPeriod} />
+      </div>
+
+      {oee.failed && (
+        <p className="text-sm text-amber-800">
+          OEE konnte nicht geladen werden. Nächster Versuch in einer Minute.
+        </p>
+      )}
 
       {state.kind === 'loading' && <p className="text-slate-600">Daten werden geladen …</p>}
 
@@ -152,7 +177,13 @@ export function Dashboard() {
       {state.kind === 'ready' && state.machines.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {state.machines.map((machine) => (
-            <MachineCard key={machine.id} machine={machine} now={state.receivedAt} />
+            <MachineCard
+              key={machine.id}
+              machine={machine}
+              now={state.receivedAt}
+              oee={getCardOee(oee, machine.id)}
+              periodLabel={getPeriodLabel(period)}
+            />
           ))}
         </div>
       )}
