@@ -11,6 +11,12 @@ export interface LiveState {
   updatedAt: string; // server time in ISO format, for example "2026-12-02T13:32:05.000Z"
 }
 
+// One entry of the Socket.IO event "machine:update" (backend: src/live/live.service.ts).
+// The event contains a list of these, one for each machine that has changed.
+export interface MachineUpdate extends LiveState {
+  machineId: string;
+}
+
 // One entry of GET /api/machines (backend: src/machines/machines.controller.ts)
 export interface MachineWithState {
   id: string;
