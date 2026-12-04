@@ -28,16 +28,22 @@ interface MachineCardProps {
   now: Date; // used to decide whether the date of the last update is shown
   oee: CardOee;
   periodLabel: string; // for example "8 h"
+  isHot: boolean; // has an alarm that is not cleared yet
 }
 
-export function MachineCard({ machine, now, oee, periodLabel }: MachineCardProps) {
+export function MachineCard({ machine, now, oee, periodLabel, isHot }: MachineCardProps) {
   const { live } = machine;
   const status = getStatusKey(live);
 
   return (
     // h-full + flex-col: every card fills the height of its grid row,
     // and mt-auto pushes the last line to the bottom of the card.
-    <article className="flex h-full flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    // A red border shows at a glance which machine has the alarm.
+    <article
+      className={`flex h-full flex-col rounded-lg border bg-white p-4 shadow-sm ${
+        isHot ? 'border-red-400 ring-1 ring-red-400' : 'border-slate-200'
+      }`}
+    >
       {/* The ID and badge share the first line, and the name gets the full width below.
           With five columns, a name next to the badge would break in the middle of a word. */}
       <header>
@@ -52,6 +58,8 @@ export function MachineCard({ machine, now, oee, periodLabel }: MachineCardProps
         </div>
         {/* Only for names that are wider than the whole card: break instead of overflowing. */}
         <h2 className="mt-1 font-semibold break-words text-slate-900">{machine.name}</h2>
+        {/* Text as well as the border colour */}
+        {isHot && <p className="mt-1 text-sm font-medium text-red-700">Alarm aktiv</p>}
       </header>
 
       <dl className="mt-4 space-y-2 text-sm">

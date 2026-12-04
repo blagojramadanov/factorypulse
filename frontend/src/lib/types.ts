@@ -46,6 +46,39 @@ export interface MetricPoint {
   scrapParts: number;
 }
 
+// Alarms (backend: src/alarms/alarm.entity.ts, alarm-event.entity.ts, alarm-rules.ts).
+// An alarm is closed only when it is acknowledged AND cleared.
+export type AlarmEventType = 'RAISED' | 'ESCALATED' | 'ACKNOWLEDGED' | 'CLEARED' | 'REACTIVATED';
+
+// One entry of the history. Events are only added, never changed.
+export interface AlarmEvent {
+  id: number;
+  alarmId: number;
+  eventType: AlarmEventType;
+  escalationLevel: number; // level after this event
+  createdAt: string; // ISO format
+}
+
+export interface Alarm {
+  id: number;
+  machineId: string;
+  type: 'TEMPERATURE_HIGH';
+  triggerValue: number; // measured value that raised the alarm, °C
+  threshold: number; // limit when the alarm was raised, °C
+  escalationLevel: number; // 1 to 3
+  raisedAt: string;
+  nextEscalationAt: string | null; // null = no further escalation
+  acknowledgedAt: string | null; // a person has seen it
+  clearedAt: string | null; // the machine is cool again
+  events: AlarmEvent[]; // oldest first
+}
+
+// GET /api/alarms: all open alarms and the newest closed ones, newest first
+export interface AlarmLists {
+  open: Alarm[];
+  closed: Alarm[];
+}
+
 // One entry of GET /api/machines (backend: src/machines/machines.controller.ts)
 export interface MachineWithState {
   id: string;

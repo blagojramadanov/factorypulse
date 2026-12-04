@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, getMachines, getMetrics, getOee } from '../src/lib/api';
+import { acknowledgeAlarm, ApiError, getMachines, getMetrics, getOee } from '../src/lib/api';
 import { ConfigError } from '../src/lib/config';
 
 const machines = [
@@ -112,9 +112,48 @@ describe('getMetrics', () => {
     expect((url as URL).href).toBe('http://localhost:3001/api/machines/M-01/metrics?minutes=480');
   });
 
+  it('sends GET for normal requests', async () => {
+    await getMetrics('M-01', 60);
+    const [, options] = fetchMock.mock.calls[0] ?? [];
+    expect(options?.method).toBe('GET');
+  });
+
   it('encodes special characters in the machine ID', async () => {
     await getMetrics('A/B', 60);
     const [url] = fetchMock.mock.calls[0] ?? [];
     expect((url as URL).pathname).toBe('/api/machines/A%2FB/metrics');
+  });
+});
+
+describe('acknowledgeAlarm', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://localhost:3001');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('sends a POST request for the alarm and returns the changed alarm', async () => {
+    const alarm = { id: 7, acknowledgedAt: '2026-12-04T10:00:00.000Z' };
+    fetchMock.mockResolvedValue(Response.json(alarm));
+
+    expect(await acknowledgeAlarm(7)).toEqual(alarm);
+    const [url, options] = fetchMock.mock.calls[0] ?? [];
+    expect((url as URL).href).toBe('http://localhost:3001/api/alarms/7/acknowledge');
+    expect(options?.method).toBe('POST');
+  });
+
+  it.each([
+    [403, /nicht erlaubt/],
+    [404, /gibt es nicht mehr/],
+    [500, /HTTP 500/],
+  ])('shows a clear message for HTTP %i', async (status, message) => {
+    fetchMock.mockResolvedValue(new Response('error', { status }));
+
+    await expect(acknowledgeAlarm(7)).rejects.toThrow(message);
   });
 });

@@ -1,13 +1,14 @@
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import { getBackendUrl } from './config';
-import type { MachineUpdate } from './types';
+import type { Alarm, MachineUpdate } from './types';
 
 // Events that the backend sends to us (backend: src/live/live.gateway.ts).
 // With this type, TypeScript checks the event name and the data in socket.on().
-// The alarm events are added in part 9.5.
 interface ServerToClientEvents {
   'machine:update': (updates: MachineUpdate[]) => void;
+  'alarm:created': (alarm: Alarm) => void; // sent only after the database commit
+  'alarm:updated': (alarm: Alarm) => void;
 }
 
 // The dashboard only listens, it sends no events of its own.
