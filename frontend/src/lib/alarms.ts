@@ -9,7 +9,7 @@ export const CLOSED_LIMIT = 50;
 export const EMPTY_ALARMS: AlarmLists = { open: [], closed: [] };
 
 // Closed = acknowledged (a person has seen it) AND cleared (the machine is cool again).
-export function isClosed(alarm: Alarm): boolean {
+function isClosed(alarm: Alarm): boolean {
   return alarm.acknowledgedAt !== null && alarm.clearedAt !== null;
 }
 

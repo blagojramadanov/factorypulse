@@ -1,5 +1,5 @@
 // Periods for the OEE. 8 h = a typical shift (rolling: always the last 8 hours, no fixed shift).
-export const PERIODS = [
+const PERIODS = [
   { minutes: 60, label: '1 h' },
   { minutes: 480, label: '8 h' },
   { minutes: 1440, label: '24 h' },

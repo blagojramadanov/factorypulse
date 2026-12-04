@@ -2,9 +2,9 @@
 
 **Lernprojekt inspiriert von Industrie 4.0**
 
-FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fünf simulierte Maschinen senden dafür jede Sekunde Daten. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
+FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simulierte Maschinen senden jede Sekunde Daten. Das Backend verdichtet sie zu Minutenwerten, erkennt Temperaturalarme, berechnet die OEE und schickt Live-Daten an das Dashboard. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status: in Entwicklung.** Der Simulator sendet Daten an das Backend. Dieses prüft sie und speichert Minutenwerte in der Datenbank. Aktuelle Zustände und Verläufe sind über eine REST-API abrufbar, Änderungen werden live über Socket.IO gesendet. Bei zu hoher Temperatur entsteht ein Alarm, der quittiert werden kann und sonst eskaliert. Aus den Minutenwerten berechnet das Backend die OEE jeder Maschine. Ein erstes Dashboard zeigt den Zustand der Maschinen an. Die übrigen Funktionen werden schrittweise umgesetzt.
+> **Status:** Simulator, Backend und Dashboard sind fertig und lokal lauffähig. Die Veröffentlichung mit Live-Link folgt.
 
 ## Funktionen und Projektstand
 
@@ -16,10 +16,20 @@ FactoryPulse soll ein kleines Dashboard zur Produktionsüberwachung werden. Fün
 - [x] REST-API für das Dashboard und Live-Daten über Socket.IO
 - [x] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
 - [x] OEE-Berechnung pro Maschine
-- [ ] Dashboard mit Maschinenkarten, Live-Diagrammen und Alarmliste
+- [x] Dashboard mit Maschinenkarten, OEE, Verlaufsdiagrammen und Alarmliste
+- [ ] Veröffentlichung (Deployment) mit Live-Link
 - [ ] Optional: KI-gestützter Schichtbericht
 
-## Geplante Architektur
+## Dashboard
+
+- **Live-Werte:** Status, Temperatur und Geschwindigkeit jeder Maschine werden jede Sekunde aktualisiert, ohne die Seite neu zu laden.
+- **Verbindungsstatus:** Oben steht, ob die Live-Verbindung besteht. Nach einem Abbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand nach.
+- **OEE:** Jede Karte zeigt OEE, Verfügbarkeit, Leistung und Qualität für die letzte Stunde, die letzten 8 oder 24 Stunden. Die Datenbasis zeigt, wie viele Minuten Daten dahinterstehen.
+- **Verlauf:** Zwei Diagramme für eine wählbare Maschine: Temperatur mit Alarmgrenze und Geschwindigkeit mit Idealrate, pro Minute. Fehlen Daten, bricht die Linie ab, statt die Lücke zu überbrücken. Alle Werte gibt es auch als Tabelle.
+- **Alarme:** Offene Alarme stehen ganz oben, mit Eskalationsstufe, nächstem Eskalationszeitpunkt und Verlauf. Sie lassen sich direkt quittieren. Die betroffene Maschinenkarte ist rot markiert. Geschlossene Alarme sind unten einsehbar.
+- **Barrierearm:** Status wird immer als Text und Farbe angezeigt. Die Diagrammfarben sind auf Farbenblindheit geprüft.
+
+## Architektur
 
 ```text
 Simulator ──HTTP POST──► NestJS-Backend ──Socket.IO──► Next.js-Dashboard
@@ -31,9 +41,20 @@ Simulator ──HTTP POST──► NestJS-Backend ──Socket.IO──► Next.
 |---|---|---|
 | `simulator/` | Erzeugt Maschinendaten | Node.js, TypeScript |
 | `backend/` | Verarbeitet Daten, Alarme und OEE | NestJS, TypeORM, Socket.IO |
-| `frontend/` (in Arbeit) | Zeigt das Dashboard an | Next.js, React, Tailwind CSS, Socket.IO, Recharts |
+| `frontend/` | Zeigt das Dashboard an | Next.js, React, Tailwind CSS, Socket.IO, Recharts |
 
-Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes erhält eine eigene `package.json` und kann unabhängig gestartet werden.
+Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes hat eine eigene `package.json` und kann unabhängig gestartet werden.
+
+## Wichtige Entscheidungen
+
+- **Minutenwerte statt Sekundenwerte:** Der Simulator sendet jede Sekunde, gespeichert wird aber ein Datensatz pro Maschine und Minute. Das sind 7 200 statt 432 000 Zeilen pro Tag.
+- **Keine doppelten Daten:** Jede Minute erhält beim Abschließen eine eindeutige ID. Geht beim Speichern die Antwort der Datenbank verloren, erzeugt der zweite Versuch keine Dublette.
+- **Eskalation in der Datenbank:** Der Zeitpunkt der nächsten Stufe steht in der Datenbank und nicht nur in einem Timer im Speicher. Die Eskalation läuft deshalb auch nach einem Neustart des Backends weiter.
+- **Quittiert und behoben sind zwei Dinge:** Quittieren heißt „ein Mensch hat es gesehen“, behoben heißt „die Maschine ist wieder kühl“. Erst beides zusammen schließt den Alarm.
+- **Hysterese:** Ein Alarm gilt erst 5 °C unter der Grenze als behoben, damit Messschwankungen ihn nicht ständig ein- und ausschalten.
+- **REST für den Anfangszustand, Socket.IO für Änderungen:** Nach einem Verbindungsabbruch lädt das Dashboard den Stand per REST neu, weil Live-Ereignisse in der Zwischenzeit verloren gehen.
+- **Der neuere Wert gewinnt:** Kommen Daten über REST und Socket.IO in ungünstiger Reihenfolge an, entscheidet der Zeitstempel des Servers bzw. bei Alarmen die Anzahl der Verlaufseinträge, nicht die Ankunftszeit.
+- **Herkunftsprüfung:** Nur die eingetragene Dashboard-Adresse darf im Browser Daten lesen und Alarme quittieren. Das ersetzt keine Anmeldung (siehe „Bewusste Grenzen“).
 
 ## Schnittstellen für das Dashboard
 
@@ -98,12 +119,13 @@ Die Leistung wird nicht auf 100 % begrenzt. Ein höherer Wert kann bedeuten, das
 
 - Die Maschinendaten sind simuliert. In einer echten Fabrik kämen zum Beispiel OPC UA oder MQTT infrage.
 - Es ist keine Benutzeranmeldung vorgesehen. Wer Zugriff auf die Demo hat, kann Alarme quittieren.
-- Eskalationen sollen nur in der Anwendung angezeigt werden. Ein Versand per E-Mail oder SMS ist nicht vorgesehen.
+- Eskalationen werden nur in der Anwendung angezeigt. Ein Versand per E-Mail oder SMS ist nicht vorgesehen.
 - Wird eine Maschine während eines Datenbankausfalls nur kurz zu heiß, kann dieser Alarm fehlen. Ist sie danach noch zu heiß, wird der Alarm nachträglich angelegt.
+- OEE und Diagramme werden einmal pro Minute neu geladen, weil neue Minutenwerte nur einmal pro Minute entstehen. Sie können deshalb bis zu einer Minute nachhängen.
 
 ## Installation
 
-Voraussetzung ist Node.js 26 oder neuer. Die Anleitung wird mit jedem fertigen Teilprojekt ergänzt.
+Voraussetzung ist Node.js 26 oder neuer.
 
 ### Simulator ohne Backend testen
 
@@ -113,7 +135,7 @@ npm ci
 npm run dry-run
 ```
 
-Im Testmodus (Dry Run) werden die Maschinendaten nur im Terminal angezeigt und nicht gesendet. Mit `Strg + C` wird der Simulator beendet. Mit `npm run typecheck` lassen sich die TypeScript-Typen prüfen.
+Im Testmodus (Dry Run) werden die Maschinendaten nur im Terminal angezeigt und nicht gesendet. Mit `Strg + C` wird der Simulator beendet.
 
 ### Datenbank einrichten
 
@@ -145,8 +167,6 @@ Row Level Security (RLS) ist für alle Tabellen aktiviert. Da es keine Zugriffsr
 
 Unter <http://localhost:3001/api/health> sollte danach `{"status":"ok","database":"connected"}` erscheinen.
 
-Weitere Befehle: `npm test` (Tests), `npm run typecheck` (Typprüfung) und `npm run lint` (Codeprüfung).
-
 ### Simulator mit Backend starten
 
 1. `simulator/.env.example` nach `simulator/.env` kopieren.
@@ -161,12 +181,10 @@ Weitere Befehle: `npm test` (Tests), `npm run typecheck` (Typprüfung) und `npm 
 
 Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen Minutenwert. Das dauert nach dem Minutenwechsel normalerweise nur wenige Sekunden.
 
-Um einen Alarm zu testen, in `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-01` eintragen und den Simulator neu starten. Nach etwa 30 Sekunden sollte der Alarm unter <http://localhost:3001/api/alarms> erscheinen.
-
 ### Dashboard starten
 
 1. `frontend/.env.example` nach `frontend/.env.local` kopieren. Dort steht nur die Adresse des Backends. Sie ist für alle sichtbar, die das Dashboard öffnen, und darf deshalb kein Geheimnis sein.
-2. Backend und Simulator starten. Danach in einem weiteren Terminal das Dashboard starten:
+2. Backend und Simulator starten. Danach in einem dritten Terminal das Dashboard starten:
 
    ```bash
    cd frontend
@@ -176,12 +194,26 @@ Um einen Alarm zu testen, in `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-0
 
 3. <http://localhost:3000> im Browser öffnen.
 
-Zurzeit zeigt das Dashboard Status, Temperatur und Geschwindigkeit jeder Maschine. Die Werte werden live über Socket.IO aktualisiert, ohne die Seite neu zu laden. Oben steht, ob die Live-Verbindung besteht. Nach einem Verbindungsabbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand. Jede Karte zeigt außerdem die OEE mit Verfügbarkeit, Leistung und Qualität für die letzte Stunde, die letzten 8 oder 24 Stunden (einmal pro Minute aktualisiert). Darunter zeigen zwei Diagramme den Verlauf einer wählbaren Maschine: Temperatur mit Alarmgrenze und Geschwindigkeit mit Idealrate, pro Minute. Fehlen Daten, bricht die Linie ab, statt die Lücke zu überbrücken. Alle Werte gibt es auch als Tabelle. Offene Alarme stehen ganz oben, mit Eskalationsstufe und Verlauf, und lassen sich direkt quittieren. Die betroffene Maschinenkarte ist rot markiert. Geschlossene Alarme sind unten einsehbar.
+### Alarm-Demo
 
-Alarm-Demo: `OVERHEAT_MACHINE=M-01` in `simulator/.env` eintragen und den Simulator neu starten. Nach etwa 30 Sekunden erscheint der Alarm oben im Dashboard und eskaliert alle zwei Minuten, bis er quittiert wird. Geschlossen wird er erst, wenn er quittiert **und** die Maschine wieder abgekühlt ist (Eintrag entfernen und Simulator neu starten).
-
-Weitere Befehle: `npm test`, `npm run typecheck`, `npm run lint` und `npm run build`.
+1. In `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-01` eintragen und den Simulator neu starten.
+2. Nach etwa 30 Sekunden erscheint der Alarm oben im Dashboard (und unter <http://localhost:3001/api/alarms>). Ohne Quittierung eskaliert er alle zwei Minuten.
+3. Mit „Quittieren“ endet die Eskalation. Geschlossen wird der Alarm erst, wenn die Maschine wieder abgekühlt ist: Eintrag entfernen und den Simulator neu starten.
 
 ### Zugangsdaten
 
 Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgebungsvariablen der Hosting-Plattform, niemals in Git. Die Dateien `.env.example` dienen als Vorlage.
+
+## Tests
+
+| Teilprojekt | Befehle | Was geprüft wird |
+|---|---|---|
+| `simulator/` | `npm run typecheck` | TypeScript-Typen |
+| `backend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Einstellungen, Minutenwerte, Live-Daten, Maschinen und Verlauf, Alarmregeln und Transaktionen, OEE-Formel |
+| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe, Zusammenführen von Live-Daten und Alarmen, Diagrammdaten |
+
+Die Tests prüfen die Logik, nicht die Oberfläche. Die Abfragen für Alarme und OEE wurden zusätzlich einmalig mit dem echten Schema in PGlite (lokales PostgreSQL) geprüft. **Nicht** automatisch geprüft sind die Darstellung im Browser und zwei Transaktionen, die gleichzeitig denselben Alarm sperren wollen. Den Ablauf mit echten Daten beschreibt die Checkliste [docs/gesamttest.md](docs/gesamttest.md).
+
+## Entstehung
+
+Ich habe FactoryPulse mit Claude (einer KI von Anthropic) als Pair-Programming-Partner entwickelt. Die Designentscheidungen habe ich Schritt für Schritt getroffen und nachvollzogen. Deshalb kann ich jeden Teil des Projekts erklären.
