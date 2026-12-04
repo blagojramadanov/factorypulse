@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, getMachines, getOee } from '../src/lib/api';
+import { ApiError, getMachines, getMetrics, getOee } from '../src/lib/api';
 import { ConfigError } from '../src/lib/config';
 
 const machines = [
@@ -90,5 +90,31 @@ describe('getOee', () => {
     expect(await getOee(60)).toEqual(oee);
     const [url] = fetchMock.mock.calls[0] ?? [];
     expect((url as URL).href).toBe('http://localhost:3001/api/oee?minutes=60');
+  });
+});
+
+describe('getMetrics', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://localhost:3001');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(Response.json([]));
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for the machine and the period', async () => {
+    expect(await getMetrics('M-01', 480)).toEqual([]);
+    const [url] = fetchMock.mock.calls[0] ?? [];
+    expect((url as URL).href).toBe('http://localhost:3001/api/machines/M-01/metrics?minutes=480');
+  });
+
+  it('encodes special characters in the machine ID', async () => {
+    await getMetrics('A/B', 60);
+    const [url] = fetchMock.mock.calls[0] ?? [];
+    expect((url as URL).pathname).toBe('/api/machines/A%2FB/metrics');
   });
 });

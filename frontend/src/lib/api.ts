@@ -1,5 +1,5 @@
 import { getBackendUrl } from './config';
-import type { MachineOee, MachineWithState } from './types';
+import type { MachineOee, MachineWithState, MetricPoint } from './types';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -14,6 +14,14 @@ export function getMachines(): Promise<MachineWithState[]> {
 // GET /api/oee?minutes=480: OEE of all machines over the last complete minutes
 export function getOee(minutes: number): Promise<MachineOee[]> {
   return getJson<MachineOee[]>(`/api/oee?minutes=${minutes}`);
+}
+
+// GET /api/machines/M-01/metrics?minutes=60: saved minute values for the charts.
+// encodeURIComponent: an ID with special characters (for example "/") stays one part of the path.
+export function getMetrics(machineId: string, minutes: number): Promise<MetricPoint[]> {
+  return getJson<MetricPoint[]>(
+    `/api/machines/${encodeURIComponent(machineId)}/metrics?minutes=${minutes}`,
+  );
 }
 
 async function getJson<T>(path: string): Promise<T> {

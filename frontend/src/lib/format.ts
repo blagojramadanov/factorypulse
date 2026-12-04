@@ -34,6 +34,13 @@ export function formatDuration(seconds: number): string {
   return `${hours} h ${minutes} min`;
 }
 
+// Time for chart axes: "14:30". timeZone: undefined = time zone of the browser
+export function formatClock(time: number, timeZone?: string): string {
+  return new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone }).format(
+    time,
+  );
+}
+
 // The text is always shown, so the status does not depend on the colour alone.
 export const STATUS_LABELS = {
   running: 'Läuft',

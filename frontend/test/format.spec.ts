@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackendUrl } from '../src/lib/config';
 import {
+  formatClock,
   formatDuration,
   formatPercent,
   formatSpeed,
@@ -62,6 +63,12 @@ describe('status', () => {
 
   it('shows "Keine Daten" without live data', () => {
     expect(STATUS_LABELS[getStatusKey(null)]).toBe('Keine Daten');
+  });
+});
+
+describe('formatClock', () => {
+  it('shows hours and minutes in the given time zone', () => {
+    expect(formatClock(Date.parse('2026-12-02T13:05:00Z'), 'Europe/Berlin')).toBe('14:05');
   });
 });
 

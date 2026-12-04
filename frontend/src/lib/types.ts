@@ -32,6 +32,20 @@ export interface MachineOee {
   scrapParts: number;
 }
 
+// One entry of GET /api/machines/:id/metrics (backend: src/machines/metrics-history.service.ts).
+// One point per completed minute. Minutes without data are missing (no empty points).
+export interface MetricPoint {
+  bucketStart: string; // start of the minute, server time in ISO format
+  avgTemperature: number; // °C
+  maxTemperature: number; // highest measured value in this minute, not the limit
+  avgSpeed: number; // parts per minute
+  runningSeconds: number;
+  idleSeconds: number;
+  errorSeconds: number;
+  totalParts: number;
+  scrapParts: number;
+}
+
 // One entry of GET /api/machines (backend: src/machines/machines.controller.ts)
 export interface MachineWithState {
   id: string;

@@ -10,6 +10,7 @@ import { ConnectionStatus } from './connection-status';
 import type { ConnectionState } from './connection-status';
 import { MachineCard } from './machine-card';
 import type { CardOee } from './machine-card';
+import { MachineCharts } from './machine-charts';
 import { DEFAULT_PERIOD, getPeriodLabel, PeriodSelect } from './period-select';
 import type { PeriodMinutes } from './period-select';
 import { useOee } from './use-oee';
@@ -186,6 +187,14 @@ export function Dashboard() {
             />
           ))}
         </div>
+      )}
+
+      {state.kind === 'ready' && state.machines.length > 0 && (
+        <MachineCharts
+          machines={state.machines}
+          minutes={period}
+          periodLabel={getPeriodLabel(period)}
+        />
       )}
     </div>
   );
