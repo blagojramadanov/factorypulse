@@ -200,6 +200,10 @@ Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen M
 2. Nach etwa 30 Sekunden erscheint der Alarm oben im Dashboard (und unter <http://localhost:3001/api/alarms>). Ohne Quittierung eskaliert er alle zwei Minuten.
 3. Mit „Quittieren“ endet die Eskalation. Geschlossen wird der Alarm erst, wenn die Maschine wieder abgekühlt ist: Eintrag entfernen und den Simulator neu starten.
 
+### Veröffentlichung
+
+Wie Backend und Simulator dauerhaft auf einem Server laufen und das Dashboard auf Vercel, beschreibt [deploy/README.md](deploy/README.md).
+
 ### Zugangsdaten
 
 Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgebungsvariablen der Hosting-Plattform, niemals in Git. Die Dateien `.env.example` dienen als Vorlage.

@@ -29,8 +29,14 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const port = config.get('PORT', { infer: true });
-  await app.listen(port);
-  new Logger('Bootstrap').log(`Backend is running on port ${port}`);
+  const host = config.get('HOST', { infer: true });
+  // Without HOST, Node.js listens on all addresses (IPv4 and IPv6), as before.
+  if (host) {
+    await app.listen(port, host);
+  } else {
+    await app.listen(port);
+  }
+  new Logger('Bootstrap').log(`Backend is running on ${host ?? 'all addresses'}, port ${port}`);
 }
 
 await bootstrap();

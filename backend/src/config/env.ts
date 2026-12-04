@@ -1,7 +1,12 @@
 import { existsSync } from 'node:fs';
+import { isIP } from 'node:net';
 
 export interface Env {
   PORT: number;
+  // Network address to listen on. undefined = all addresses (default of Node.js).
+  // On the server "127.0.0.1": then only the local web server (Caddy) can reach the
+  // backend, and all outside traffic has to use HTTPS.
+  HOST: string | undefined;
   DATABASE_URL: string;
   DATABASE_CA_PATH: string;
   TELEMETRY_API_KEY: string;
@@ -23,6 +28,11 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   const port = Number(read('PORT') || '3001');
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     problems.push('PORT must be a number between 1 and 65535.');
+  }
+
+  const host = read('HOST') || undefined; // optional
+  if (host !== undefined && host !== 'localhost' && isIP(host) === 0) {
+    problems.push('HOST must be an IP address such as 127.0.0.1, or be left empty.');
   }
 
   const databaseUrl = read('DATABASE_URL');
@@ -54,6 +64,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
 
   return {
     PORT: port,
+    HOST: host,
     DATABASE_URL: databaseUrl,
     DATABASE_CA_PATH: caPath,
     TELEMETRY_API_KEY: apiKey,

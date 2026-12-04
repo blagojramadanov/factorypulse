@@ -21,6 +21,19 @@ describe('validateEnv', () => {
     expect(validateEnv({ ...validEnv, PORT: undefined }).PORT).toBe(3001);
   });
 
+  it('listens on all addresses if HOST is missing or empty', () => {
+    expect(validateEnv(validEnv).HOST).toBeUndefined();
+    expect(validateEnv({ ...validEnv, HOST: '  ' }).HOST).toBeUndefined();
+  });
+
+  it.each(['127.0.0.1', '::1', 'localhost'])('accepts HOST=%s', (host) => {
+    expect(validateEnv({ ...validEnv, HOST: host }).HOST).toBe(host);
+  });
+
+  it('rejects a HOST that is not an IP address', () => {
+    expect(() => validateEnv({ ...validEnv, HOST: 'my server' })).toThrow('HOST');
+  });
+
   it('reports all missing settings at once', () => {
     expect(() => validateEnv({})).toThrow(
       /DATABASE_URL[\s\S]*DATABASE_CA_PATH[\s\S]*TELEMETRY_API_KEY[\s\S]*FRONTEND_URL/,
