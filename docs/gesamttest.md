@@ -43,6 +43,8 @@ Vorbereitung: `.env`-Dateien wie in der README beschrieben, `OVERHEAT_MACHINE` i
 | [ ] | Backend wieder starten | Nach einigen Sekunden grün, Daten und Alarme werden neu geladen |
 | [ ] | Simulator für 3–4 Minuten stoppen, dann wieder starten | Im Diagramm entsteht nach 1–2 Minuten eine Lücke (Linie bricht ab), „Aktualisiert“ auf den Karten bleibt stehen |
 | [ ] | Backend unter Windows mit `Strg + C` beenden | In Supabase (`machine_metrics`) gibt es für jede Maschine eine letzte Zeile mit weniger als 60 Sekunden: die laufende Minute wurde beim Herunterfahren gespeichert |
+| [ ] | Backend stoppen, Dashboard neu laden | Gelber Kasten „Backend startet …“; Backend innerhalb von 2 Minuten starten → Daten erscheinen von selbst. Bleibt es länger aus: roter Fehler mit „Erneut versuchen“ |
+| [ ] | Dashboard-Tab über eine Minute in den Hintergrund legen, dann zurückkehren | Kurz „Verbinde …“, dann „Live verbunden“; Werte und Alarme sind aktuell |
 
 ## Notizen
 

@@ -1,131 +1,98 @@
-# Deployment
+# Deployment (kostenlos)
 
-So läuft FactoryPulse dauerhaft im Internet:
+So läuft FactoryPulse im Internet, ohne laufende Kosten und ohne Kreditkarte:
 
 ```text
-Browser ──HTTPS──► Vercel (Dashboard)
+Browser ──HTTPS──► Vercel Hobby (Dashboard)
    │
-   └──HTTPS/WSS──► VPS: Caddy ──► Backend (127.0.0.1:3001) ◄── Simulator (auf demselben Server)
-                                     │
-                                     └──► Supabase (PostgreSQL, SSL)
+   └──HTTPS/WSS──► Render Free: ein Dienst mit Backend + Simulator ──► Supabase Free (PostgreSQL, SSL)
+                        ▲
+UptimeRobot ──alle 5 min /api/health (hält den Dienst wach)
 ```
 
-- **Dashboard auf Vercel:** statische Seite plus Browser-Code, kostenlos (Hobby-Plan, nicht kommerziell).
-- **Backend und Simulator auf einem kleinen VPS:** Beide müssen ohne Pause laufen. Das Backend hält Socket.IO-Verbindungen und prüft alle 5 Sekunden die Eskalation, der Simulator sendet jede Sekunde Daten. Kostenlose Angebote mit Ruhezustand passen dazu nicht.
-- **Nur Caddy ist von außen erreichbar.** Das Backend hört nur auf `127.0.0.1`. Der Simulator sendet direkt an `127.0.0.1:3001`, der API-Schlüssel verlässt den Server also nie.
-- **`systemd`** startet Backend und Simulator beim Hochfahren und nach einem Absturz neu.
+| Teil | Anbieter | Warum |
+|---|---|---|
+| Dashboard | Vercel Hobby | Next.js direkt aus GitHub, kostenlos für nicht-kommerzielle Projekte |
+| Backend + Simulator | Render Free | Kostenlos, ohne Karte, WebSockets und eigene Domain mit HTTPS |
+| Datenbank | Supabase Free | Wie lokal |
+| Wachhalten | UptimeRobot Free | Kostenlos, ohne Karte, prüft nebenbei, ob die Seite erreichbar ist |
 
-Platzhalter in dieser Anleitung: `<SERVER-IP>`, `api.example.de` (Domain des Backends), `<name>.vercel.app` (Adresse des Dashboards).
+## Grenzen des kostenlosen Plans (und wie FactoryPulse damit umgeht)
 
-## 1. Server vorbereiten
+- **Schlafen:** Render legt einen kostenlosen Dienst nach 15 Minuten ohne eingehende Anfragen schlafen. Das Aufwachen dauert etwa eine Minute. UptimeRobot ruft deshalb alle 5 Minuten `/api/health` auf. Fällt das einmal aus, zeigt das Dashboard „Backend startet …“ und lädt danach von selbst weiter. Während der Dienst schläft, läuft auch der Simulator nicht: Im Verlauf entsteht eine Lücke, die Diagramme zeigen sie ehrlich als Unterbrechung.
+- **750 Stunden pro Monat:** Ein dauerhaft laufender Dienst braucht höchstens 744 Stunden (31 Tage). Deshalb laufen Backend und Simulator in **einem** Dienst ([render-start.mjs](render-start.mjs)), und im Render-Konto darf kein weiterer kostenloser Dienst dauerhaft laufen. Sind die Stunden aufgebraucht, hält Render alle kostenlosen Dienste bis zum Monatsende an.
+- **5 GB ausgehende Daten pro Monat:** Ohne hinterlegte Karte hält Render bei Überschreitung alle kostenlosen Dienste bis zum Monatsende an. Ein Dashboard-Tab bekommt jede Sekunde Live-Daten, das wären bei einem Tab, der rund um die Uhr offen ist, grob 1,7 GB im Monat. Deshalb pausiert das Dashboard die Live-Verbindung, wenn der Tab eine Minute im Hintergrund ist, und lädt beim Zurückkommen alles nach.
+- **Neustarts:** Render darf kostenlose Dienste jederzeit neu starten. Beim Herunterfahren bekommt das Backend `SIGTERM` und speichert die laufende Minute. Startet ein Prozess nicht oder stürzt ab, beendet `render-start.mjs` beide, und Render startet den Dienst neu.
+- **Supabase** pausiert kostenlose Projekte nach einer Woche ohne Aktivität. Solange der Dienst wach ist, speichert er jede Minute Daten, das reicht.
 
-Voraussetzung: ein VPS mit der aktuellen Ubuntu-LTS-Version und einem SSH-Schlüssel (beim Anlegen des Servers hinterlegen).
+Der API-Schlüssel verlässt den Render-Dienst nie: Der Simulator sendet an `127.0.0.1` auf demselben Server.
 
-```bash
-ssh root@<SERVER-IP>
-apt update && apt upgrade -y
+## 1. Supabase prüfen
 
-# Firewall: nur SSH, HTTP (für das Zertifikat) und HTTPS erlauben
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw enable
-```
+Im [Supabase-Dashboard](https://supabase.com/dashboard) das Projekt öffnen. Ist es pausiert, **Restore project** klicken (kostenlos) und warten, bis es läuft.
 
-Danach in `/etc/ssh/sshd_config` die Anmeldung per Passwort abschalten (`PasswordAuthentication no`) und `systemctl restart ssh` ausführen. **Vorher** in einem zweiten Terminal prüfen, dass die Anmeldung mit dem Schlüssel funktioniert.
+## 2. Backend und Simulator auf Render
 
-## 2. Node.js 26 installieren
+1. Bei [Render](https://render.com) mit GitHub anmelden.
+2. **New → Web Service**, das Repository `factorypulse` auswählen (Zugriff nur auf dieses Repository geben reicht).
+3. Einstellungen:
 
-Node.js über die Paketquelle von [NodeSource](https://github.com/nodesource/distributions) installieren (Anleitung dort für Version 26 befolgen) und prüfen:
+   | Feld | Wert |
+   |---|---|
+   | Name | `factorypulse` |
+   | Region | Frankfurt (EU Central) |
+   | Branch | `main` |
+   | Root Directory | leer lassen |
+   | Runtime / Language | Node |
+   | Build Command | `cd backend && npm ci && npm run build` |
+   | Start Command | `node deploy/render-start.mjs` |
+   | Instance Type | **Free** |
 
-```bash
-node -v   # v26.x
-which node   # /usr/bin/node (so steht es in den systemd-Dateien)
-```
+4. **Environment Variables:**
 
-## 3. Benutzer und Code
+   | Name | Wert |
+   |---|---|
+   | `NODE_VERSION` | `26` |
+   | `DATABASE_URL` | Session Pooler von Supabase (wie in der lokalen `backend/.env`) |
+   | `DATABASE_CA_PATH` | `./certs/supabase-ca.crt` |
+   | `TELEMETRY_API_KEY` | **neuer** Zufallswert (Befehl im Haupt-README), nicht den lokalen wiederverwenden |
+   | `FRONTEND_URL` | `https://factorypulse.blagojramadanov.dev` |
 
-Backend und Simulator laufen unter einem eigenen Benutzer ohne Anmeldung und ohne Admin-Rechte.
+   `PORT` setzt Render selbst, `HOST` bleibt leer. Der Simulator braucht keine eigenen Variablen: `render-start.mjs` gibt ihm die Adresse des Backends, den API-Schlüssel liest er aus derselben Umgebung.
 
-```bash
-useradd --system --create-home --home-dir /opt/factorypulse --shell /usr/sbin/nologin factorypulse
-sudo -u factorypulse git clone https://github.com/blagojramadanov/factorypulse.git /opt/factorypulse/app
-```
+5. Unter **Advanced → Health Check Path**: `/api/health`.
+6. **Create Web Service.** Im Log sollten nach dem Build `Backend is running` und `Backend is receiving data.` erscheinen.
+7. Prüfen: `https://<dienst>.onrender.com/api/health` liefert `{"status":"ok","database":"connected"}`.
 
-## 4. Backend einrichten
+## 3. Domain für das Backend
 
-```bash
-cd /opt/factorypulse/app/backend
-sudo -u factorypulse npm ci
-sudo -u factorypulse npm run build
-sudo -u factorypulse cp .env.example .env
-sudo -u factorypulse nano .env
-sudo chmod 600 .env   # nur der Benutzer factorypulse darf die Zugangsdaten lesen
-```
+1. In Render beim Dienst **Settings → Custom Domains → Add**: `api.factorypulse.blagojramadanov.dev`. Render zeigt das Ziel für einen CNAME-Eintrag an (`<dienst>.onrender.com`).
+2. Bei Vercel unter **Domains → blagojramadanov.dev → DNS Records** einen Eintrag anlegen: Typ `CNAME`, Name `api.factorypulse`, Wert = das Ziel von Render.
+3. In Render **Verify** klicken. Das HTTPS-Zertifikat erstellt Render selbst.
 
-Werte in `backend/.env` auf dem Server:
+## 4. Dashboard auf Vercel
 
-| Einstellung | Wert |
-|---|---|
-| `HOST` | `127.0.0.1` |
-| `DATABASE_URL` | Session Pooler von Supabase (wie lokal) |
-| `TELEMETRY_API_KEY` | **neuen** Zufallswert erzeugen (Befehl siehe Haupt-README), nicht den lokalen wiederverwenden |
-| `FRONTEND_URL` | `https://<name>.vercel.app` |
-
-## 5. Simulator einrichten
-
-```bash
-cd /opt/factorypulse/app/simulator
-sudo -u factorypulse npm ci --omit=dev   # TypeScript wird nur für die Typprüfung gebraucht
-sudo -u factorypulse cp .env.example .env
-sudo -u factorypulse nano .env
-sudo chmod 600 .env
-```
-
-`BACKEND_URL=http://127.0.0.1:3001`, `TELEMETRY_API_KEY` = derselbe Wert wie im Backend, `OVERHEAT_MACHINE` leer lassen.
-
-## 6. Dienste starten
-
-```bash
-cp /opt/factorypulse/app/deploy/factorypulse-*.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now factorypulse-backend factorypulse-simulator
-
-systemctl status factorypulse-backend factorypulse-simulator
-journalctl -u factorypulse-backend -f   # Logs live ansehen (Strg + C beendet nur die Anzeige)
-curl http://127.0.0.1:3001/api/health  # {"status":"ok","database":"connected"}
-```
-
-## 7. HTTPS mit Caddy
-
-1. Beim Domain-Anbieter einen **A-Eintrag** `api.example.de → <SERVER-IP>` anlegen und warten, bis er aktiv ist.
-2. Caddy nach der [offiziellen Anleitung für Ubuntu](https://caddyserver.com/docs/install#debian-ubuntu-raspbian) installieren.
-3. `deploy/Caddyfile` nach `/etc/caddy/Caddyfile` kopieren, die Domain eintragen und `systemctl reload caddy` ausführen.
-4. Prüfen: `https://api.example.de/api/health` im Browser öffnen.
-
-## 8. Dashboard auf Vercel
-
-1. Bei Vercel das GitHub-Repository importieren.
+1. **Add New → Project**, das Repository `factorypulse` importieren.
 2. **Root Directory:** `frontend`. Framework und Build-Befehl erkennt Vercel selbst.
-3. **Environment Variable:** `NEXT_PUBLIC_BACKEND_URL=https://api.example.de`, dann deployen. Der Wert wird beim Build eingebaut. Nach einer Änderung muss deshalb neu deployt werden.
-4. Die Vercel-Adresse als `FRONTEND_URL` in `backend/.env` eintragen und `systemctl restart factorypulse-backend` ausführen. Ohne diesen Schritt blockieren CORS und die Herkunftsprüfung das Dashboard.
+3. **Environment Variable:** `NEXT_PUBLIC_BACKEND_URL=https://api.factorypulse.blagojramadanov.dev`, dann **Deploy**. Der Wert wird beim Build eingebaut, nach einer Änderung also neu deployen.
+4. Im Projekt **Settings → Domains → Add**: `factorypulse.blagojramadanov.dev`. Da die Domain bei Vercel liegt, legt Vercel den DNS-Eintrag selbst an.
 
-Danach die Checkliste [docs/gesamttest.md](../docs/gesamttest.md) mit der Live-Version durchgehen (ohne den Schritt mit `Strg + C`; auf dem Server entspricht dem `systemctl restart factorypulse-backend`).
+`FRONTEND_URL` auf Render muss genau diese Adresse sein, sonst blockieren CORS und die Herkunftsprüfung das Dashboard.
+
+## 5. Wachhalten mit UptimeRobot
+
+1. Bei [UptimeRobot](https://uptimerobot.com) ein kostenloses Konto anlegen.
+2. **New Monitor:** Typ **HTTP(s)**, URL `https://api.factorypulse.blagojramadanov.dev/api/health`, Intervall **5 Minuten**, E-Mail-Benachrichtigung an.
+
+## 6. Prüfen
+
+- `https://factorypulse.blagojramadanov.dev` zeigt Live-Daten und „Live verbunden“.
+- Danach die Checkliste [docs/gesamttest.md](../docs/gesamttest.md) mit der Live-Version durchgehen. Statt `Strg + C` im Render-Dashboard **Manual Deploy → Restart service** nutzen.
 
 ## Aktualisieren
 
-```bash
-cd /opt/factorypulse/app
-sudo -u factorypulse git pull
-cd backend && sudo -u factorypulse npm ci && sudo -u factorypulse npm run build && cd ..
-cd simulator && sudo -u factorypulse npm ci --omit=dev && cd ..
-systemctl restart factorypulse-backend factorypulse-simulator
-```
+Render und Vercel bauen nach jedem Push auf `main` automatisch neu. Wird `NEXT_PUBLIC_BACKEND_URL` geändert, auf Vercel neu deployen.
 
-Das Dashboard aktualisiert Vercel bei jedem Push automatisch.
+## Alternative
 
-## Hinweise
-
-- **Sicherungen:** Der kostenlose Supabase-Plan macht keine automatischen Backups. Die Daten sind simuliert, ein Verlust wäre also kein Schaden.
-- **Datenmenge:** Etwa 7 200 Minutenwerte pro Tag. Die 500 MB des kostenlosen Plans reichen damit lange.
-- **Pausieren:** Supabase pausiert kostenlose Projekte nach einer Woche ohne Datenbankaktivität. Solange der Simulator läuft, passiert das nicht.
+Ein eigener Server (zum Beispiel bei Hetzner, kostenpflichtig) ist in [deploy/vps/](vps/README.md) beschrieben.

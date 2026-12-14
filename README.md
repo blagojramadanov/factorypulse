@@ -23,7 +23,8 @@ FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simuli
 ## Dashboard
 
 - **Live-Werte:** Status, Temperatur und Geschwindigkeit jeder Maschine werden jede Sekunde aktualisiert, ohne die Seite neu zu laden.
-- **Verbindungsstatus:** Oben steht, ob die Live-Verbindung besteht. Nach einem Abbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand nach.
+- **Verbindungsstatus:** Oben steht, ob die Live-Verbindung besteht. Nach einem Abbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand nach. Ist der Tab länger als eine Minute im Hintergrund, pausiert die Live-Verbindung und spart so Datenvolumen.
+- **Aufwachen des Backends:** Die Live-Version läuft kostenlos und kann schlafen. Antwortet das Backend nicht, zeigt das Dashboard bis zu zwei Minuten „Backend startet …“ und lädt danach von selbst weiter, statt sofort einen Fehler zu melden.
 - **OEE:** Jede Karte zeigt OEE, Verfügbarkeit, Leistung und Qualität für die letzte Stunde, die letzten 8 oder 24 Stunden. Die Datenbasis zeigt, wie viele Minuten Daten dahinterstehen.
 - **Verlauf:** Zwei Diagramme für eine wählbare Maschine: Temperatur mit Alarmgrenze und Geschwindigkeit mit Idealrate, pro Minute. Fehlen Daten, bricht die Linie ab, statt die Lücke zu überbrücken. Alle Werte gibt es auch als Tabelle.
 - **Alarme:** Offene Alarme stehen ganz oben, mit Eskalationsstufe, nächstem Eskalationszeitpunkt und Verlauf. Sie lassen sich direkt quittieren. Die betroffene Maschinenkarte ist rot markiert. Geschlossene Alarme sind unten einsehbar.
@@ -202,7 +203,7 @@ Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen M
 
 ### Veröffentlichung
 
-Wie Backend und Simulator dauerhaft auf einem Server laufen und das Dashboard auf Vercel, beschreibt [deploy/README.md](deploy/README.md).
+Die Live-Version läuft kostenlos: Backend und Simulator gemeinsam auf Render, das Dashboard auf Vercel, die Datenbank bei Supabase. Die Anleitung und die Grenzen der kostenlosen Pläne beschreibt [deploy/README.md](deploy/README.md). Eine Alternative mit eigenem Server steht in [deploy/vps/](deploy/vps/README.md).
 
 ### Zugangsdaten
 
@@ -214,7 +215,7 @@ Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgeb
 |---|---|---|
 | `simulator/` | `npm run typecheck` | TypeScript-Typen |
 | `backend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Einstellungen, Minutenwerte, Live-Daten, Maschinen und Verlauf, Alarmregeln und Transaktionen, OEE-Formel |
-| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe, Zusammenführen von Live-Daten und Alarmen, Diagrammdaten |
+| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe und Fehlerarten, Warten auf ein startendes Backend, Zusammenführen von Live-Daten und Alarmen, Diagrammdaten |
 
 Die Tests prüfen die Logik, nicht die Oberfläche. Die Abfragen für Alarme und OEE wurden zusätzlich einmalig mit dem echten Schema in PGlite (lokales PostgreSQL) geprüft. **Nicht** automatisch geprüft sind die Darstellung im Browser und zwei Transaktionen, die gleichzeitig denselben Alarm sperren wollen. Den Ablauf mit echten Daten beschreibt die Checkliste [docs/gesamttest.md](docs/gesamttest.md).
 

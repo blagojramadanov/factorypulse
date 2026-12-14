@@ -44,6 +44,23 @@ export function Dashboard() {
     );
   }
 
+  if (state.kind === 'starting') {
+    return (
+      // role="status": screen readers read the message aloud; no alarm tone, it is not an error.
+      <div
+        role="status"
+        className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900"
+      >
+        <p className="font-medium">Backend startet …</p>
+        <p className="mt-1 text-sm">
+          Das Backend antwortet noch nicht. In der Live-Version läuft es auf einem kostenlosen
+          Server, der nach 15 Minuten ohne Besucher schläft. Das Aufwachen dauert etwa eine Minute.
+          Die Daten erscheinen danach von selbst.
+        </p>
+      </div>
+    );
+  }
+
   const header = (
     // flex-wrap: on narrow screens the period buttons move below the status
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -90,7 +107,7 @@ export function Dashboard() {
 
       {oee.failed && (
         <p className="text-sm text-amber-800">
-          OEE konnte nicht geladen werden. Nächster Versuch in einer Minute.
+          OEE konnte nicht geladen werden. Nächster Versuch in 10 Sekunden.
         </p>
       )}
 

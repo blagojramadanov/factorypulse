@@ -1,4 +1,4 @@
-# systemd service for the backend. Copy to /etc/systemd/system/ (see deploy/README.md).
+# systemd service for the backend. Copy to /etc/systemd/system/ (see deploy/vps/README.md).
 [Unit]
 Description=FactoryPulse backend (NestJS)
 After=network-online.target

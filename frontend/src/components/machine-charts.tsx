@@ -117,7 +117,7 @@ const HistoryCharts = memo(function HistoryCharts({
     return (
       <p className="flex h-64 items-center justify-center text-sm text-slate-500">
         {failed
-          ? 'Der Verlauf konnte nicht geladen werden. Nächster Versuch in einer Minute.'
+          ? 'Der Verlauf konnte nicht geladen werden. Nächster Versuch in 10 Sekunden.'
           : 'lädt …'}
       </p>
     );

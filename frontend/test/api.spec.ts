@@ -51,6 +51,34 @@ describe('getMachines', () => {
     await expect(getMachines()).rejects.toThrow(/Zeitüberschreitung/);
   });
 
+  // backendUnavailable = the backend itself did not answer, so it may be starting.
+  it.each([
+    ['not reachable', () => fetchMock.mockRejectedValue(new TypeError('fetch failed'))],
+    ['a timeout', () => fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'))],
+    ['HTTP 502', () => fetchMock.mockResolvedValue(new Response('', { status: 502 }))],
+    ['HTTP 503', () => fetchMock.mockResolvedValue(new Response('', { status: 503 }))],
+    [
+      'an HTML page instead of JSON',
+      () =>
+        fetchMock.mockResolvedValue(
+          new Response('<html>waking up</html>', { headers: { 'content-type': 'text/html' } }),
+        ),
+    ],
+  ])('marks the backend as unavailable for %s', async (_name, prepare) => {
+    prepare();
+
+    const error: unknown = await getMachines().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).backendUnavailable).toBe(true);
+  });
+
+  it('does not mark a real error answer of the backend as unavailable', async () => {
+    fetchMock.mockResolvedValue(new Response('error', { status: 500 }));
+
+    const error: unknown = await getMachines().catch((caught: unknown) => caught);
+    expect((error as ApiError).backendUnavailable).toBe(false);
+  });
+
   it('does not call the backend without a valid address', async () => {
     vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', '');
 

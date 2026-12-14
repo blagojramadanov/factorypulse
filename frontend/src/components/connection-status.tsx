@@ -1,5 +1,6 @@
 // State of the Socket.IO connection, as shown to the user
-export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
+// paused = closed on purpose because the tab is in the background (see useLiveData)
+export type ConnectionState = 'connecting' | 'connected' | 'disconnected' | 'paused';
 
 // Text and colour together, so the state does not depend on the colour alone.
 // Tailwind needs the full class names, so they are written out here.
@@ -10,6 +11,11 @@ const STYLES: Record<ConnectionState, { label: string; dot: string; text: string
     label: 'Keine Live-Verbindung – neuer Versuch läuft',
     dot: 'bg-red-600',
     text: 'text-red-800',
+  },
+  paused: {
+    label: 'Live-Verbindung pausiert (Tab im Hintergrund)',
+    dot: 'bg-slate-400',
+    text: 'text-slate-600',
   },
 };
 

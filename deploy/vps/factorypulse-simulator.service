@@ -1,4 +1,4 @@
-# systemd service for the simulator. Copy to /etc/systemd/system/ (see deploy/README.md).
+# systemd service for the simulator. Copy to /etc/systemd/system/ (see deploy/vps/README.md).
 [Unit]
 Description=FactoryPulse simulator (5 simulated machines)
 # Start after the backend. The simulator keeps running if the backend restarts;
