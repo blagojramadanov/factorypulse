@@ -4,7 +4,9 @@
 
 FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simulierte Maschinen senden jede Sekunde Daten. Das Backend verdichtet sie zu Minutenwerten, erkennt Temperaturalarme, berechnet die OEE und schickt Live-Daten an das Dashboard. Es werden keine echten Maschinen angebunden und keine echten Produktionsdaten verwendet.
 
-> **Status:** Simulator, Backend und Dashboard sind fertig und lokal lauffähig. Die Veröffentlichung mit Live-Link folgt.
+**Live-Demo:** <https://factorypulse.blagojramadanov.dev>
+
+> **Status:** Simulator, Backend und Dashboard sind fertig und live veröffentlicht. Die kostenlose Live-Version kann schlafen – beim ersten Aufruf zeigt das Dashboard bis zu zwei Minuten „Backend startet …“.
 
 ## Funktionen und Projektstand
 
@@ -17,7 +19,7 @@ FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simuli
 - [x] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
 - [x] OEE-Berechnung pro Maschine
 - [x] Dashboard mit Maschinenkarten, OEE, Verlaufsdiagrammen und Alarmliste
-- [ ] Veröffentlichung (Deployment) mit Live-Link
+- [x] Veröffentlichung (Deployment) mit Live-Link: <https://factorypulse.blagojramadanov.dev>
 - [ ] Optional: KI-gestützter Schichtbericht
 
 ## Dashboard
@@ -203,7 +205,7 @@ Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen M
 
 ### Veröffentlichung
 
-Die Live-Version läuft kostenlos: Backend und Simulator gemeinsam auf Render, das Dashboard auf Vercel, die Datenbank bei Supabase. Die Anleitung und die Grenzen der kostenlosen Pläne beschreibt [deploy/README.md](deploy/README.md). Eine Alternative mit eigenem Server steht in [deploy/vps/](deploy/vps/README.md).
+Die Live-Version unter <https://factorypulse.blagojramadanov.dev> läuft kostenlos: Backend und Simulator gemeinsam auf Render, das Dashboard auf Vercel, die Datenbank bei Supabase. Die Anleitung und die Grenzen der kostenlosen Pläne beschreibt [deploy/README.md](deploy/README.md). Eine Alternative mit eigenem Server steht in [deploy/vps/](deploy/vps/README.md).
 
 ### Zugangsdaten
 
