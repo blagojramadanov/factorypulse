@@ -22,4 +22,6 @@ next-env.d.ts
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
-CLAUDE.md
+
+# Personal notes for Claude Code (CLAUDE.md itself is committed)
+CLAUDE.local.md
