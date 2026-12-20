@@ -1,3 +1,46 @@
+# AGENTS.md – frontend
+
+Next.js dashboard (App Router) on port 3000. The browser loads all data itself: REST for the
+start state, Socket.IO for live changes. The UI is German.
+
+## Commands (run inside `frontend/`)
+
+| Task | Command |
+|---|---|
+| Install | `npm ci` |
+| Dev server | `npm run dev` |
+| Build | `npm run build` |
+| Start the build | `npm start` |
+| Typecheck | `npm run typecheck` (runs `next typegen` first) |
+| Lint | `npm run lint` |
+| Tests | `npm test` |
+| Format | `npm run format` |
+
+`NEXT_PUBLIC_BACKEND_URL` (in `.env.local`) is built into the code: restart or rebuild after a change.
+
+## Folder structure
+
+- `src/app/` – Next.js routes and layout. Server components that only render the frame.
+- `src/components/ui/` – generic building blocks without project knowledge (`Badge`, `Button`,
+  `Card`, `Notice`, `MessageBox`, `ValueRow`). Use them instead of repeating Tailwind classes.
+- `src/components/<feature>/` – `dashboard/`, `machines/`, `alarms/`, `charts/`.
+- `src/hooks/` – React hooks for loading data, timers and the live connection.
+- `src/lib/` – pure functions without React (API calls, formatting, merging live data, chart
+  data). New logic goes here first, so it can be tested.
+- `src/types/` – `api.ts` (copy of the backend responses and Socket.IO events), `state.ts`
+  (loading and UI states), `charts.ts`.
+- `test/` – Vitest tests for `src/lib/` only.
+
+## Conventions
+
+- One component per file, one job per component. Split a component when it does two things or
+  grows beyond about 150 lines. Props get a named `…Props` interface.
+- Only `Dashboard` has `'use client'`; everything below it is a client component already.
+- UI follows [docs/DESIGN.md](../docs/DESIGN.md). Write Tailwind class names out in full (no
+  string building), because Tailwind only finds complete class names.
+- Show every state as text **and** colour. Numbers always have one decimal place (`62,3 °C`).
+- A failed reload never replaces data that is already shown; the status line shows the problem.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
