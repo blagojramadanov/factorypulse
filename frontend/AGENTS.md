@@ -23,7 +23,8 @@ start state, Socket.IO for live changes. The UI is German.
 - `src/app/` – Next.js routes and layout. Server components that only render the frame.
 - `src/components/ui/` – generic building blocks without project knowledge (`Badge`, `Button`,
   `Card`, `Notice`, `MessageBox`, `ValueRow`). Use them instead of repeating Tailwind classes.
-- `src/components/<feature>/` – `dashboard/`, `machines/`, `alarms/`, `charts/`.
+- `src/components/<feature>/` – `dashboard/`, `hall/`, `machine-detail/`, `alarms/`,
+  `charts/`.
 - `src/hooks/` – React hooks for loading data, timers and the live connection.
 - `src/lib/` – pure functions without React (API calls, formatting, merging live data, chart
   data). New logic goes here first, so it can be tested.

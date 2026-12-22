@@ -6,6 +6,11 @@ const oneDecimal = new Intl.NumberFormat('de-DE', {
   maximumFractionDigits: 1,
 });
 
+// For numbers whose unit is written elsewhere, for example in a label
+export function formatNumber(value: number): string {
+  return oneDecimal.format(value);
+}
+
 // Always one decimal place, so the text does not jump around when values change.
 export function formatTemperature(value: number): string {
   return `${oneDecimal.format(value)} °C`;

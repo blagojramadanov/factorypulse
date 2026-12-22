@@ -1,15 +1,21 @@
 'use client'; // runs in the browser, because it loads data and has state
 
 import { useState } from 'react';
+import { useIsCurrent } from '@/hooks/use-is-current';
 import { getHotMachineIds } from '@/lib/alarms';
+import { getHeadline, getNewestUpdate, getTotalSpeed } from '@/lib/hall';
 import { ClosedAlarms, OpenAlarms } from './alarm-list';
-import { ConnectionStatus } from './connection-status';
+import { DashboardHeader } from './dashboard/dashboard-header';
+import { LoadMessage } from './dashboard/load-message';
+import { ProductionSummary } from './dashboard/production-summary';
+import { FactoryHall } from './hall/factory-hall';
 import { MachineCard } from './machine-card';
 import type { CardOee } from './machine-card';
 import { MachineCharts } from './machine-charts';
 import { DEFAULT_PERIOD, getPeriodLabel, PeriodSelect } from './period-select';
 import type { PeriodMinutes } from './period-select';
 import { useLiveData } from './use-live-data';
+import type { LoadState } from './use-live-data';
 import { useOee } from './use-oee';
 import type { OeeResult } from './use-oee';
 
@@ -19,114 +25,112 @@ function getCardOee(oee: OeeResult, machineId: string): CardOee {
   return oee.failed ? { kind: 'error' } : { kind: 'loading' };
 }
 
+// The page always has a headline, even before there are machines to talk about.
+function getPageHeadline(state: LoadState, isCurrent: boolean): string {
+  switch (state.kind) {
+    case 'loading':
+      return 'Daten werden geladen …';
+    case 'starting':
+      return 'Backend startet …';
+    case 'error':
+      return 'Die Daten konnten nicht geladen werden';
+    case 'ready':
+      if (state.machines.length === 0) return 'Es sind keine Maschinen angelegt';
+      return getHeadline(state.machines, isCurrent);
+  }
+}
+
 // Arranges the sections. The data logic is in the hooks:
 // useLiveData (REST + Socket.IO: machines, alarms, connection) and useOee.
 export function Dashboard() {
   const { state, connection, alarms, retry, acknowledge } = useLiveData();
   const [period, setPeriod] = useState<PeriodMinutes>(DEFAULT_PERIOD);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Loaded separately from the machines: if the OEE fails, the live data still works.
   const oee = useOee(period);
 
-  if (state.kind === 'error') {
-    return (
-      <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-        <p className="font-medium">Die Daten konnten nicht geladen werden.</p>
-        <p className="mt-1 text-sm">{state.message}</p>
-        <button
-          type="button"
-          onClick={retry}
-          className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
-        >
-          Erneut versuchen
-        </button>
-      </div>
-    );
-  }
+  const machines = state.kind === 'ready' ? state.machines : [];
+  // Without a choice (or if the chosen machine no longer exists): the first machine
+  const selected = machines.find((machine) => machine.id === selectedId) ?? machines[0];
 
-  if (state.kind === 'starting') {
-    return (
-      // role="status": screen readers read the message aloud; no alarm tone, it is not an error.
-      <div
-        role="status"
-        className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900"
-      >
-        <p className="font-medium">Backend startet …</p>
-        <p className="mt-1 text-sm">
-          Das Backend antwortet noch nicht. In der Live-Version läuft es auf einem kostenlosen
-          Server, der nach 15 Minuten ohne Besucher schläft. Das Aufwachen dauert etwa eine Minute.
-          Die Daten erscheinen danach von selbst.
-        </p>
-      </div>
-    );
-  }
+  // "connecting" is not a lost connection: at the start, the REST data is already up to date.
+  const isConnectionLost = connection === 'disconnected' || connection === 'paused';
+  const hasNewValues = useIsCurrent(getNewestUpdate(machines));
+  const isCurrent = hasNewValues && !isConnectionLost;
 
-  const header = (
-    // flex-wrap: on narrow screens the period buttons move below the status
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <ConnectionStatus state={connection} />
-      <PeriodSelect value={period} onChange={setPeriod} />
-    </div>
-  );
-
-  if (state.kind === 'loading') {
-    return (
-      <div className="space-y-4">
-        {header}
-        <p className="text-slate-600">Daten werden geladen …</p>
-      </div>
-    );
-  }
-
-  if (state.machines.length === 0) {
-    return (
-      <div className="space-y-4">
-        {header}
-        <p className="text-slate-600">
-          Es sind keine Maschinen angelegt. Bitte <code>backend/database/seed.sql</code> ausführen
-          und das Backend neu starten.
-        </p>
-      </div>
-    );
-  }
-
-  const machineNames = new Map(state.machines.map((machine) => [machine.id, machine.name]));
+  const machineNames = new Map(machines.map((machine) => [machine.id, machine.name]));
   const hotMachineIds = getHotMachineIds(alarms.lists);
   const periodLabel = getPeriodLabel(period);
 
   return (
-    <div className="space-y-6">
-      {header}
-
-      <OpenAlarms
-        alarms={alarms}
-        machineNames={machineNames}
-        now={state.receivedAt}
-        onAcknowledge={acknowledge}
-      />
-
-      {oee.failed && (
-        <p className="text-sm text-amber-800">
-          OEE konnte nicht geladen werden. Nächster Versuch in 10 Sekunden.
-        </p>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {state.machines.map((machine) => (
-          <MachineCard
-            key={machine.id}
-            machine={machine}
-            now={state.receivedAt}
-            oee={getCardOee(oee, machine.id)}
-            periodLabel={periodLabel}
-            isHot={hotMachineIds.has(machine.id)}
+    <>
+      {/* --focus-ring: yellow is easy to see on the dark hall colour */}
+      <header className="bg-hall text-on-hall [--focus-ring:var(--color-on-hall-warn)]">
+        <div className="mx-auto max-w-[1360px] px-4 min-[601px]:px-6">
+          <DashboardHeader connection={state.kind === 'error' ? null : connection} />
+          <ProductionSummary
+            headline={getPageHeadline(state, isCurrent)}
+            partsPerMinute={isCurrent ? getTotalSpeed(machines) : null}
+            openAlarmCount={alarms.loaded ? alarms.lists.open.length : null}
           />
-        ))}
-      </div>
+        </div>
+        {selected && (
+          <FactoryHall
+            machines={machines}
+            hotMachineIds={hotMachineIds}
+            isCurrent={isCurrent}
+            selectedId={selected.id}
+            onSelect={setSelectedId}
+          />
+        )}
+      </header>
 
-      <MachineCharts machines={state.machines} minutes={period} periodLabel={periodLabel} />
+      <main className="mx-auto max-w-[1360px] space-y-6 px-4 pt-8 pb-12 min-[601px]:px-6">
+        {state.kind !== 'ready' || !selected ? (
+          <LoadMessage state={state} onRetry={retry} />
+        ) : (
+          <>
+            <PeriodSelect value={period} onChange={setPeriod} />
 
-      <ClosedAlarms alarms={alarms} machineNames={machineNames} now={state.receivedAt} />
-    </div>
+            <OpenAlarms
+              alarms={alarms}
+              machineNames={machineNames}
+              now={state.receivedAt}
+              onAcknowledge={acknowledge}
+            />
+
+            {oee.failed && (
+              <p className="text-sm text-warn">
+                OEE konnte nicht geladen werden. Nächster Versuch in 10 Sekunden.
+              </p>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              {machines.map((machine) => (
+                <MachineCard
+                  key={machine.id}
+                  machine={machine}
+                  now={state.receivedAt}
+                  oee={getCardOee(oee, machine.id)}
+                  periodLabel={periodLabel}
+                  isHot={hotMachineIds.has(machine.id)}
+                />
+              ))}
+            </div>
+
+            <MachineCharts
+              machines={machines}
+              machine={selected}
+              onSelect={setSelectedId}
+              minutes={period}
+              periodLabel={periodLabel}
+            />
+
+            <ClosedAlarms alarms={alarms} machineNames={machineNames} now={state.receivedAt} />
+          </>
+        )}
+      </main>
+    </>
   );
 }

@@ -54,6 +54,9 @@ wären dort nicht lesbar (Kontrast unter 2,5 : 1). Deshalb gelten hier in beiden
 | Störung, zu heiß | `#ef4a3c` |
 | Keine Daten | `#8aa3a8` |
 
+Kommen 10 Sekunden lang keine neuen Werte oder ist die Verbindung weg, steht überall „Keine
+aktuellen Daten“ mit grauem Punkt. Die letzte Temperatur bleibt stehen.
+
 ### Maschinen
 
 Die Farben der Zeichnungen (Lack, Stahl, Signallampen) kommen aus dem Prototyp und sind in beiden
@@ -115,7 +118,8 @@ Linienfarbe. Fehlende Minuten bleiben als Lücke sichtbar. Alle Werte gibt es au
 
 - Alles ist mit der Tastatur bedienbar. Maschinen wählt man dort über die Schilder (echte Buttons
   mit `aria-pressed`), die Zeichnung ist nur ein zusätzlicher Weg für die Maus.
-- Der Fokus ist immer sichtbar (3 px Rand).
+- Der Fokus ist immer sichtbar (3 px Rand): `ink` auf hellem Grund, Gelb `#ffc83d` in der Halle.
+  Gelb auf Weiß wäre kaum zu sehen (Kontrast 1,55 : 1).
 - `role="status"` für Zustände, die sich ändern (Verbindung, „Backend startet“), `role="alert"`
   für Fehler.
 - Überschriften ohne Sprünge: `h1` (Schlagzeile) → `h2` (Abschnitte) → `h3`.

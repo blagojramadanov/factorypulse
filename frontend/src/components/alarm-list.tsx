@@ -17,23 +17,23 @@ export function OpenAlarms({ alarms, machineNames, now, onAcknowledge }: OpenAla
 
   return (
     <section aria-labelledby="open-alarms-title" className="space-y-2">
-      <h2 id="open-alarms-title" className="font-semibold text-slate-900">
+      <h2 id="open-alarms-title" className="font-semibold text-ink">
         Offene Alarme {open.length > 0 && `(${open.length})`}
       </h2>
 
       {alarms.failed && (
-        <p className="text-sm text-amber-800">
+        <p className="text-sm text-warn">
           Die Alarme konnten nicht geladen werden. Nach dem nächsten Verbinden wird es erneut
           versucht.
         </p>
       )}
 
       {!alarms.loaded && !alarms.failed && open.length === 0 && (
-        <p className="text-sm text-slate-600">Alarme werden geladen …</p>
+        <p className="text-sm text-mute">Alarme werden geladen …</p>
       )}
 
       {alarms.loaded && open.length === 0 && (
-        <p className="text-sm text-slate-600">Keine offenen Alarme.</p>
+        <p className="text-sm text-mute">Keine offenen Alarme.</p>
       )}
 
       {open.length > 0 && (

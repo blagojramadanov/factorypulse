@@ -12,6 +12,7 @@ page.tsx (Server, nur Rahmen)
 └── Dashboard ('use client')
     ├── DashboardHeader → ConnectionStatus, Clock
     ├── ProductionSummary (Schlagzeile, Teile pro Minute, offene Alarme)
+    ├── LoadMessage (nur solange es keine Maschinen zu zeigen gibt)
     ├── FactoryHall
     │   ├── MachineDrawing → CncMill | Lathe | InjectionMolder | AssemblyRobot | Packager | UnknownMachine
     │   │                    └── SignalTower
@@ -30,10 +31,11 @@ page.tsx (Server, nur Rahmen)
 | Komponente | Props | Aufgabe |
 |---|---|---|
 | `Dashboard` | – | Holt Daten aus den Hooks, wählt den Seitenzustand, merkt sich gewählte Maschine und Zeitraum |
-| `DashboardHeader` | `connection` | Logo, Verbindungsstatus und Uhr |
+| `DashboardHeader` | `connection` (`null` = nicht anzeigen, bei Fehlern) | Logo, Verbindungsstatus und Uhr |
 | `ConnectionStatus` | `state` | Punkt + Text zum Zustand der Live-Verbindung |
 | `Clock` | – | Uhrzeit, jede Sekunde neu. Eigene Komponente, damit nur sie neu gezeichnet wird |
-| `ProductionSummary` | `machines`, `openAlarmCount` | Schlagzeile aus Live-Daten, Teile pro Minute, offene Alarme |
+| `ProductionSummary` | `headline`, `partsPerMinute`, `openAlarmCount` | Schlagzeile, Teile pro Minute, offene Alarme (`null` = „–“) |
+| `LoadMessage` | `state`, `onRetry` | Erklärung unter der Schlagzeile: Backend startet, Fehler mit „Erneut versuchen“, keine Maschinen |
 | `PeriodSelect` | `value`, `onChange` | Umschalter 1 h / 8 h / 24 h (`aria-pressed`) |
 
 `Dashboard`, `ConnectionStatus` und `PeriodSelect` liegen noch direkt in `components/`. Verschoben
@@ -43,13 +45,13 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `FactoryHall` | `machines`, `hotMachineIds`, `isLive`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation` |
+| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation` |
 | `MachineDrawing` | `machineId` und Zustand | Wählt zur Maschinen-ID die passende Zeichnung |
 | `machines/CncMill` … `Packager` | `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
 | `machines/UnknownMachine` | – | Neutrale Maschine für unbekannte IDs, damit die Seite nie abstürzt |
 | `SignalTower` | – | Signalsäule mit rotem, gelbem und grünem Licht |
 | `ConveyorBelt` | `machineCount`, `registerDraw` | Förderband mit Werkstücken und Toren |
-| `MachinePlate` | `machine`, `isHot`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
+| `MachinePlate` | `machine`, `isHot`, `isCurrent`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
 
 ## Gewählte Maschine (`components/machine-detail/`)
 
@@ -88,6 +90,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, Pause im Hintergrund-Tab |
 | `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
+| `useIsCurrent(newestUpdate)` (neu, in `hooks/`) | `boolean` | `false`, wenn 10 s lang keine neuen Werte kamen, zum Beispiel weil nur der Simulator steht |
 | `useMachineAnimation(…)` (neu, in `hooks/`) | `registerDraw` | **Eine** Schleife mit `requestAnimationFrame` für die ganze Halle |
 
 ### So arbeitet `useMachineAnimation`
@@ -104,7 +107,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 
 | Datei | Inhalt |
 |---|---|
-| `hall.ts` | Schlagzeile, Anteil der Geschwindigkeit, Zustand einer Maschine für das Bild |
+| `hall.ts` | Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens |
 | `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
 | `motion.ts` | Kleine Helfer für Bewegung: begrenzen, überblenden, weich anfahren |
 

@@ -259,7 +259,8 @@ Ports: Backend 3001, Frontend 3000.
   kommt eine Sekunde später.
 - Verbindungsstatus mit Text und Farbe: „Verbinde …“, „Live verbunden“, „Keine Live-Verbindung –
   neuer Versuch läuft“ (auch beim ersten Fehlschlag). Beim Abbruch bleiben die letzten Werte stehen,
-  die Uhrzeit auf der Karte zeigt ihr Alter. Keine eigene Warnung, wenn nur der Simulator steht.
+  die Uhrzeit auf der Karte zeigt ihr Alter. Keine eigene Warnung, wenn nur der Simulator steht
+  (seit dem Redesign doch: nach 10 s ohne neue Werte „Keine aktuellen Daten“, `useIsCurrent`).
 - Im Fehlerzustand (Fehlerkasten) wird kein Verbindungsstatus angezeigt.
 - `overrides` für `ws ^8.23.1` wie im Backend (gleiche Lücke über `engine.io-client`).
 - Geprüft: Prettier, Typecheck, oxlint, Vitest (28 Tests), Build. Verhalten im Browser prüft Blagoj.

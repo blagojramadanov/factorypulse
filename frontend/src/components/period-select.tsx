@@ -22,8 +22,8 @@ export function PeriodSelect({ value, onChange }: PeriodSelectProps) {
   return (
     // role="group" + aria-label: screen readers say what the buttons belong to.
     <div role="group" aria-label="Zeitraum für die OEE" className="flex items-center gap-2 text-sm">
-      <span className="text-slate-600">OEE-Zeitraum:</span>
-      <div className="inline-flex overflow-hidden rounded-md border border-slate-300">
+      <span className="text-mute">OEE-Zeitraum:</span>
+      <div className="inline-flex overflow-hidden rounded-md border border-line">
         {PERIODS.map((period) => {
           const isSelected = period.minutes === value;
           return (
@@ -33,11 +33,7 @@ export function PeriodSelect({ value, onChange }: PeriodSelectProps) {
               // aria-pressed tells screen readers which button is selected.
               aria-pressed={isSelected}
               onClick={() => onChange(period.minutes)}
-              className={`px-3 py-1 font-medium ${
-                isSelected
-                  ? 'bg-slate-800 text-white'
-                  : 'bg-white text-slate-700 hover:bg-slate-100'
-              }`}
+              className={`px-3 py-1 font-medium ${isSelected ? 'bg-ink text-bg' : 'hover:bg-soft'}`}
             >
               {period.label}
             </button>

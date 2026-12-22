@@ -1,1 +1,116 @@
 @import 'tailwindcss';
+
+/* Design tokens, see docs/DESIGN.md. Dark mode only changes these values,
+   so the components do not need any dark: classes. */
+:root {
+  color-scheme: light dark; /* scrollbars and form fields follow the mode, too */
+  --bg: #ffffff;
+  --ink: #0f2f38;
+  --mute: #4d676e;
+  --line: #d5dfe0;
+  --soft: #eef3f2;
+  --hall: #11414d;
+  --floor: #0c323c;
+  --ok: #157a4a;
+  --warn: #8a5a00;
+  --bad: #c22222;
+  --curve: #0b7a86;
+  --max: #c4560a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d2b33;
+    --ink: #eaf2f2;
+    --mute: #a5bdc2;
+    --line: #285059;
+    --soft: #143a44;
+    --hall: #08222a;
+    --floor: #061a20;
+    --ok: #58d295;
+    --warn: #ffc83d;
+    --bad: #ff8578;
+    --curve: #54cbd4;
+    --max: #ff9a55;
+  }
+}
+
+/* Makes Tailwind classes from the variables, for example bg-hall or text-mute.
+   The two font variables are set by next/font in layout.tsx. */
+@theme inline {
+  --font-sans: var(--font-barlow), 'Segoe UI', sans-serif;
+  --font-heading: var(--font-barlow-semi-condensed), var(--font-barlow), sans-serif;
+
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-hall: var(--hall);
+  --color-floor: var(--floor);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-curve: var(--curve);
+  --color-max: var(--max);
+
+  /* The hall is dark in both modes, so the colours on it are the same in both modes. */
+  --color-on-hall: #eaf4f4;
+  --color-on-hall-mute: #a9c6cb;
+  --color-on-hall-ok: #58d295;
+  --color-on-hall-warn: #ffc83d;
+  --color-on-hall-bad: #ff8578;
+
+  /* Status dots, always next to a text */
+  --color-dot-running: #2fb673;
+  --color-dot-idle: #f0ae12;
+  --color-dot-error: #ef4a3c;
+  --color-dot-none: #8aa3a8;
+}
+
+@layer base {
+  /* Dark ring on light areas. The hall sets --focus-ring to yellow. */
+  :focus-visible {
+    outline: 3px solid var(--focus-ring, var(--ink));
+    outline-offset: 2px;
+  }
+}
+
+/* The line in the logo is drawn again and again, like a pulse. */
+.logo-pulse {
+  stroke-dasharray: 60;
+  animation: logo-pulse 2.4s linear infinite;
+}
+@keyframes logo-pulse {
+  0% {
+    stroke-dashoffset: 60;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A ring that grows around the dot while the live connection works */
+.live-dot {
+  animation: live-dot 2s infinite;
+}
+@keyframes live-dot {
+  0% {
+    box-shadow: 0 0 0 0 #58d29599;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px #58d29500;
+  }
+}
+
+/* For people who switched off motion in their system settings */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

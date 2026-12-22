@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback } from 'react';
 import {
   CartesianGrid,
   Legend,
@@ -51,27 +51,30 @@ function useMetrics(machineId: string, minutes: number) {
 }
 
 interface MachineChartsProps {
-  machines: MachineWithState[]; // at least one machine
+  machines: MachineWithState[];
+  machine: MachineWithState; // the selected one
+  onSelect: (machineId: string) => void;
   minutes: number;
   periodLabel: string;
 }
 
-// Chart section below the cards: one machine at a time, chosen in a list.
-export function MachineCharts({ machines, minutes, periodLabel }: MachineChartsProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Without a choice (or if the chosen machine no longer exists): the first machine
-  const machine = machines.find((entry) => entry.id === selectedId) ?? machines[0];
-  if (!machine) return null;
-
+// Chart section below the cards: one machine at a time, chosen in the list or on its plate.
+export function MachineCharts({
+  machines,
+  machine,
+  onSelect,
+  minutes,
+  periodLabel,
+}: MachineChartsProps) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="rounded-lg border border-slate-200 bg-white p-4 text-slate-900 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-slate-900">Verlauf ({periodLabel})</h2>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           Maschine:
           <select
             value={machine.id}
-            onChange={(event) => setSelectedId(event.target.value)}
+            onChange={(event) => onSelect(event.target.value)}
             className="rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900"
           >
             {machines.map((entry) => (
