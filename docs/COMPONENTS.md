@@ -2,79 +2,115 @@
 
 # Komponenten und Hooks (Frontend)
 
-Zielzustand nach dem Refactoring (Phase 3). Regel: **eine Datei, eine Komponente, eine Aufgabe.**
-Wird eine Komponente größer als etwa 150 Zeilen oder macht sie zwei Dinge, wird sie geteilt.
+Zielzustand nach dem Redesign ([design/REDESIGN.md](design/REDESIGN.md)). Regel: **eine Datei,
+eine Komponente, eine Aufgabe.** Wird eine Komponente größer als etwa 150 Zeilen oder macht sie
+zwei Dinge, wird sie geteilt. Dateinamen in Kleinbuchstaben mit Bindestrich:
+`FactoryHall` liegt in `factory-hall.tsx`.
 
 ```text
 page.tsx (Server, nur Rahmen)
 └── Dashboard ('use client')
-    ├── DashboardHeader → ConnectionStatus, PeriodSelect
-    ├── OpenAlarms → OpenAlarmCard → AlarmHistory
-    ├── MachineGrid → MachineCard → StatusBadge, OeeSection
-    ├── MachineCharts → MachineSelect, HistoryCharts → TemperatureChart, SpeedChart, MetricsTable
+    ├── DashboardHeader → ConnectionStatus, Clock
+    ├── ProductionSummary (Schlagzeile, Teile pro Minute, offene Alarme)
+    ├── FactoryHall
+    │   ├── MachineDrawing → CncMill | Lathe | InjectionMolder | AssemblyRobot | Packager | UnknownMachine
+    │   │                    └── SignalTower
+    │   ├── ConveyorBelt
+    │   └── MachinePlate
+    ├── MachineDetail → PeriodSelect
+    │   ├── MachineCloseUp
+    │   ├── OeeSection
+    │   └── HistoryCharts → TemperatureChart, SpeedChart, MetricsTable
+    ├── OpenAlarms → OpenAlarmCard → EscalationSteps, AlarmHistory
     └── ClosedAlarms → AlarmHistory
 ```
-
-## Bausteine (`components/ui/`)
-
-Kennen das Projekt nicht, nur Aussehen. Stile laut [DESIGN.md](DESIGN.md).
-
-| Komponente | Props | Aufgabe |
-|---|---|---|
-| `Badge` | `tone: 'success' \| 'warning' \| 'danger' \| 'neutral'`, `children` | Runde Statusmarke (Text + Farbe) |
-| `Button` | `onClick`, `disabled?`, `children` | Hauptaktion (rot, z. B. „Quittieren“, „Erneut versuchen“) |
-| `Card` | `as?: 'div' \| 'article' \| 'section' \| 'details'`, `tone?: 'default' \| 'warning' \| 'danger'`, `className?`, `children` | Weißer Rahmen mit Schatten; `tone` färbt den Rand |
-| `Notice` | `tone: 'muted' \| 'warning' \| 'error'`, `children` | Einzeilige Hinweise („lädt …“, „OEE konnte nicht geladen werden“) |
-| `MessageBox` | `tone: 'warning' \| 'error'`, `title`, `children` | Großer Kasten für Seitenzustände („Backend startet …“, Fehler) |
-| `ValueRow` | `label`, `value`, `strong?` | Eine Zeile „Bezeichnung … Wert“ in einer `<dl>` |
 
 ## Dashboard (`components/dashboard/`)
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `Dashboard` | – | Holt Daten aus den Hooks, wählt den Seitenzustand und ordnet die Bereiche an |
-| `DashboardHeader` | `connection`, `period`, `onPeriodChange` | Kopfzeile mit Verbindungsstatus und Zeitraum |
-| `ConnectionStatus` | `state: ConnectionState` | Punkt + Text zum Zustand der Live-Verbindung |
-| `PeriodSelect` | `value: PeriodMinutes`, `onChange` | Umschalter 1 h / 8 h / 24 h (`aria-pressed`) |
+| `Dashboard` | – | Holt Daten aus den Hooks, wählt den Seitenzustand, merkt sich gewählte Maschine und Zeitraum |
+| `DashboardHeader` | `connection` | Logo, Verbindungsstatus und Uhr |
+| `ConnectionStatus` | `state` | Punkt + Text zum Zustand der Live-Verbindung |
+| `Clock` | – | Uhrzeit, jede Sekunde neu. Eigene Komponente, damit nur sie neu gezeichnet wird |
+| `ProductionSummary` | `machines`, `openAlarmCount` | Schlagzeile aus Live-Daten, Teile pro Minute, offene Alarme |
+| `PeriodSelect` | `value`, `onChange` | Umschalter 1 h / 8 h / 24 h (`aria-pressed`) |
 
-## Maschinen (`components/machines/`)
+`Dashboard`, `ConnectionStatus` und `PeriodSelect` liegen noch direkt in `components/`. Verschoben
+werden sie erst beim restlichen Refactoring (siehe unten).
+
+## Halle (`components/hall/`)
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `MachineGrid` | `machines`, `now`, `oee: OeeState`, `periodLabel`, `hotMachineIds` | Abschnitt „Maschinen“ mit dem Raster der Karten |
-| `MachineCard` | `machine`, `now`, `oee: CardOee`, `periodLabel`, `isHot` | Eine Maschine: Status, Temperatur, Grenze, Geschwindigkeit, letzte Aktualisierung |
-| `StatusBadge` | `status: StatusKey` | Übersetzt den Maschinenstatus in Text und Farbe eines `Badge` |
-| `OeeSection` | `oee: CardOee`, `periodLabel` | OEE-Teil einer Karte mit Faktoren und Datenbasis |
+| `FactoryHall` | `machines`, `hotMachineIds`, `isLive`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation` |
+| `MachineDrawing` | `machineId` und Zustand | Wählt zur Maschinen-ID die passende Zeichnung |
+| `machines/CncMill` … `Packager` | `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
+| `machines/UnknownMachine` | – | Neutrale Maschine für unbekannte IDs, damit die Seite nie abstürzt |
+| `SignalTower` | – | Signalsäule mit rotem, gelbem und grünem Licht |
+| `ConveyorBelt` | `machineCount`, `registerDraw` | Förderband mit Werkstücken und Toren |
+| `MachinePlate` | `machine`, `isHot`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
+
+## Gewählte Maschine (`components/machine-detail/`)
+
+| Komponente | Props | Aufgabe |
+|---|---|---|
+| `MachineDetail` | `machine`, `isHot`, `oee`, `period`, `onPeriodChange`, `now` | Überschrift, Status, Zeitraum und Anordnung |
+| `MachineCloseUp` | `machine`, `now` | Nahaufnahme über SVG `<use>`, Temperatur, Geschwindigkeit, letzte Aktualisierung |
+| `OeeSection` | `oee`, `periodLabel` | OEE, drei Faktoren als Balken, Datenbasis; auch „lädt …“, „nicht verfügbar“, „Keine Daten im Zeitraum“ |
 
 ## Alarme (`components/alarms/`)
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `OpenAlarms` | `alarms: AlarmsState`, `machineNames`, `now`, `onAcknowledge` | Abschnitt „Offene Alarme“ mit Lade-, Fehler- und Leerzustand |
-| `OpenAlarmCard` | `alarm`, `machineName`, `now`, `onAcknowledge` | Ein offener Alarm mit Status, Stufe, Hinweis und Quittieren-Button |
-| `ClosedAlarms` | `alarms: AlarmsState`, `machineNames`, `now` | Eingeklappte Liste geschlossener Alarme |
+| `OpenAlarms` | `alarms`, `machineNames`, `now`, `onAcknowledge` | Abschnitt „Offene Alarme“ mit Lade-, Fehler- und Leerzustand |
+| `OpenAlarmCard` | `alarm`, `machineName`, `now`, `onAcknowledge` | Ein offener Alarm mit Status, Hinweis und Quittieren-Button |
+| `EscalationSteps` | `alarm`, `now` | Die drei Stufen und die Zeit bis zur nächsten |
+| `ClosedAlarms` | `alarms`, `machineNames`, `now` | Tabelle der geschlossenen Alarme |
 | `AlarmHistory` | `alarm`, `now` | Aufklappbarer Verlauf (`alarm_events`) |
 
 ## Diagramme (`components/charts/`)
 
 | Komponente / Datei | Props | Aufgabe |
 |---|---|---|
-| `MachineCharts` | `machines`, `minutes`, `periodLabel` | Abschnitt „Verlauf“: merkt sich die gewählte Maschine |
-| `MachineSelect` | `machines`, `value`, `onChange` | Auswahlliste der Maschinen |
-| `HistoryCharts` | `machineId`, `maxTemperature`, `idealRatePerMin`, `minutes` | Lädt die Minutenwerte (`useMetrics`), zeigt Lade-/Leerzustand; mit `memo` |
+| `HistoryCharts` | `machineId`, `maxTemperature`, `idealRatePerMin`, `minutes` | Lädt die Minutenwerte, zeigt Lade-/Leerzustand; mit `memo` |
 | `TemperatureChart` | `points`, `range`, `maxTemperature` | Ø- und Max-Temperatur mit Alarmgrenze |
 | `SpeedChart` | `points`, `range`, `idealRatePerMin` | Ø-Geschwindigkeit mit Idealrate |
 | `MetricsTable` | `points`, `now` | Dieselben Werte als Tabelle (Screenreader, genaue Zahlen) |
 | `chart-style.ts` | – | Farben, Höhe und gemeinsame Achsen-Einstellungen beider Diagramme |
 
-## Hooks (`hooks/`)
+Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Halle.
+
+## Hooks
 
 | Hook | Rückgabe | Aufgabe |
 |---|---|---|
-| `useLiveData()` | `LiveData` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, Pause im Hintergrund-Tab, Quittieren |
-| `useOee(minutes)` | `OeeState` | OEE aller Maschinen, jede Minute neu |
-| `useMetrics(machineId, minutes)` | `PeriodicResult<ChartData>` | Minutenwerte einer Maschine, jede Minute neu |
+| `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, Pause im Hintergrund-Tab |
+| `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
+| `useMachineAnimation(…)` (neu, in `hooks/`) | `registerDraw` | **Eine** Schleife mit `requestAnimationFrame` für die ganze Halle |
 
-Reine Funktionen ohne React liegen in `lib/` und haben Tests, zum Beispiel `loadMachines()` und
-`withLoadResult()` (aus `useLiveData` herausgelöst), `applyMachineUpdates()` und `upsertAlarm()`.
+### So arbeitet `useMachineAnimation`
+
+1. Jede Zeichnung meldet beim Start eine Funktion an, die ein Bild zeichnet.
+2. Die Schleife merkt sich pro Maschine einen Fortschritt von 0 bis 1 und eine weiche
+   Geschwindigkeit. Neue Live-Daten ändern nur die Zielgeschwindigkeit.
+3. In jedem Bild ruft sie die angemeldeten Funktionen auf. Diese ändern die SVG-Elemente direkt
+   über Refs, ohne `setState`. Sonst würde React 60-mal pro Sekunde neu rendern.
+4. Die Schleife hält an, wenn Halle und Nahaufnahme nicht sichtbar sind oder der Tab im
+   Hintergrund ist.
+
+## Reine Funktionen (`lib/`, mit Tests)
+
+| Datei | Inhalt |
+|---|---|
+| `hall.ts` | Schlagzeile, Anteil der Geschwindigkeit, Zustand einer Maschine für das Bild |
+| `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
+| `motion.ts` | Kleine Helfer für Bewegung: begrenzen, überblenden, weich anfahren |
+
+## Restliches Refactoring (nicht Teil des Redesigns)
+
+- Allgemeine Bausteine in `components/ui/`: `Badge`, `Button`, `Card`, `Notice`, `MessageBox`,
+  `ValueRow` (siehe [AUDIT.md](AUDIT.md), I12 bis I16).
+- Vorhandene Hooks nach `hooks/` und Typen nach `types/` verschieben (I3, I10).
+- `loadMachines()` und `withLoadResult()` aus `useLiveData` nach `lib/` herauslösen.

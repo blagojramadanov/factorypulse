@@ -2,94 +2,120 @@
 
 # Design
 
-Ruhig, gut lesbar, für einen Bildschirm in der Werkhalle gedacht. Tailwind CSS 4 mit der
-Standardpalette, kein eigenes Theme, kein Dark Mode. Grundregeln:
+Zielzustand des Redesigns. Vorlage für Aussehen und Bewegung ist der Prototyp
+[design/factorypulse-redesign.html](design/factorypulse-redesign.html), die Aufgabe steht in
+[design/REDESIGN.md](design/REDESIGN.md). Grundregeln:
 
 - **Jeder Zustand als Text und Farbe**, nie nur als Farbe (Farbenblindheit).
 - **Rot nur für Probleme**, die Aufmerksamkeit brauchen. Keine Ampelfarben für die OEE, weil
   „gut“ von Maschine und Branche abhängt.
-- **Zahlen springen nicht:** immer eine Nachkommastelle (`62,3 °C`), `tabular-nums` in Tabellen.
+- **Zahlen springen nicht:** immer eine Nachkommastelle (`62,3 °C`) und `tabular-nums`.
+- **Hell und dunkel** folgen der Einstellung des Geräts (`prefers-color-scheme`). Es gibt keinen
+  Umschalter.
 
 ## Farben
 
-| Zweck | Tailwind |
-|---|---|
-| Seitenhintergrund | `bg-slate-100` |
-| Fläche (Karten, Abschnitte) | `bg-white`, Rand `border-slate-200` |
-| Haupttext, Überschriften, Werte | `text-slate-900` |
-| Normale Werte und Sätze | `text-slate-700` |
-| Nebentext, Hinweise, Ladetexte | `text-slate-600` |
-| Bezeichnungen und Metadaten (IDs, Uhrzeiten, `dt`) | `text-slate-500` |
+Die Farben sind CSS-Variablen in `globals.css`. `@theme inline` macht daraus Tailwind-Klassen,
+zum Beispiel `bg-hall` oder `text-mute`. Komponenten benutzen nur diese Namen, keine
+Tailwind-Palette (`slate-500`). So passt sich jede Komponente von selbst an den Dark Mode an.
 
-### Statusfarben (Badge: helle Fläche + dunkle Schrift)
-
-| Ton | Badge | Text / Rand | Verwendet für |
+| Token | Hell | Dunkel | Verwendet für |
 |---|---|---|---|
-| `success` | `bg-green-100 text-green-800` | `text-green-800` | Läuft, Behoben, Live verbunden |
-| `warning` | `bg-amber-100 text-amber-800` | `text-amber-800`, Rand `border-amber-300` | Leerlauf, Verbinde …, Hinweise, nur noch Quittieren fehlt |
-| `danger` | `bg-red-100 text-red-800` | `text-red-800`, Rand `border-red-300` | Störung, Zu heiß, Nicht quittiert, Fehler |
-| `neutral` | `bg-slate-100 text-slate-700` | `text-slate-600` | Keine Daten, Quittiert, pausiert |
+| `bg` | `#ffffff` | `#0d2b33` | Seite |
+| `ink` | `#0f2f38` | `#eaf2f2` | Text, gewählter Button |
+| `mute` | `#4d676e` | `#a5bdc2` | Nebentext, Idealrate im Diagramm |
+| `line` | `#d5dfe0` | `#285059` | Linien und Ränder |
+| `soft` | `#eef3f2` | `#143a44` | Alarmkarte, Hintergrund der Balken |
+| `hall` | `#11414d` | `#08222a` | Kopfzeile und Hallenwand |
+| `floor` | `#0c323c` | `#061a20` | Hallenboden und Maschinenschilder |
+| `ok` | `#157a4a` | `#58d295` | „Behoben“ |
+| `warn` | `#8a5a00` | `#ffc83d` | Hinweise, „Backend startet …“ |
+| `bad` | `#c22222` | `#ff8578` | Alarmgrenze, „Zu heiß“ |
+| `curve` | `#0b7a86` | `#54cbd4` | Durchschnittslinie, OEE-Balken |
+| `max` | `#c4560a` | `#ff9a55` | Maximumlinie |
 
-Karte einer Maschine mit aktivem Alarm: `border-red-400 ring-1 ring-red-400` und Text „Alarm aktiv“.
+### Auf dunklem Grund (Kopfzeile, Halle, Schilder, Nahaufnahme)
 
-### Diagramme (Recharts braucht Hex-Werte)
+`hall` und `floor` sind auch im hellen Modus dunkel. Die hellen Werte von `ink`, `warn` und `bad`
+wären dort nicht lesbar (Kontrast unter 2,5 : 1). Deshalb gelten hier in beiden Modi diese Farben:
 
-| Linie | Farbe |
+| Zweck | Farbe |
 |---|---|
-| Durchschnitt | Blau `#257de0` |
-| Maximum | Orange `#f47230` (wenig Kontrast → Legende mit Text und Tabelle) |
-| Alarmgrenze | Rot `#dc3c3d`, gestrichelt |
-| Idealrate | Grau `#666666`, gestrichelt |
-| Raster / Achse | `#e7e7e7` / `#c2c2c2` |
+| Text | `#eaf4f4` |
+| Nebentext | `#a9c6cb` |
+| Verbindung: verbunden / Warnung / Fehler | `#58d295` / `#ffc83d` / `#ff8578` |
 
-Linien 2 px, keine Punkte, keine Animation, Raster nur waagerecht. Legende und Tooltip in
-Textfarbe, nicht in Linienfarbe.
+### Statuspunkte (immer mit Text daneben)
+
+| Status | Farbe |
+|---|---|
+| Läuft | `#2fb673` |
+| Leerlauf | `#f0ae12` |
+| Störung, zu heiß | `#ef4a3c` |
+| Keine Daten | `#8aa3a8` |
+
+### Maschinen
+
+Die Farben der Zeichnungen (Lack, Stahl, Signallampen) kommen aus dem Prototyp und sind in beiden
+Modi gleich. Sie stehen als CSS-Klassen in `globals.css`, weil sie auch in der Kopie der
+Nahaufnahme (`<use>`) wirken müssen.
+
+## Diagramme
+
+| Linie | Token |
+|---|---|
+| Durchschnitt | `curve`, darunter eine leichte Fläche (10 %) |
+| Maximum | `max` |
+| Alarmgrenze | `bad`, gestrichelt |
+| Idealrate | `mute`, gestrichelt |
+| Raster | `line`, nur waagerecht |
+
+Linien 2 px, keine Punkte, keine Animation. Legende und Tooltip in Textfarbe, nicht in
+Linienfarbe. Fehlende Minuten bleiben als Lücke sichtbar. Alle Werte gibt es auch als Tabelle.
 
 ## Typografie
 
-Systemschrift (Tailwind-Standard). Sprache der Seite: `lang="de"`.
+Überschriften und Zahlen: **Barlow Semi Condensed** 600. Text: **Barlow** 400/500/600. Beide lädt
+`next/font/google` beim Build, der Browser fragt nicht bei Google an. Sprache der Seite: `lang="de"`.
 
-| Element | Klassen |
+| Element | Größe |
 |---|---|
-| Seitentitel (`h1`) | `text-2xl font-bold text-slate-900` |
-| Abschnittstitel (`h2`: Offene Alarme, Maschinen, Verlauf) | `text-lg font-semibold text-slate-900` |
-| Kartentitel (`h3`: Maschinenname) | `font-semibold text-slate-900` |
-| Unterüberschrift in Karten (`h4`: OEE) | `text-sm text-slate-500` |
-| Fließtext in Karten und Listen | `text-sm` |
-| Große Kennzahl (OEE) | `text-lg font-semibold` |
-| Fußzeile, Kleingedrucktes | `text-xs text-slate-500` |
+| Schlagzeile (`h1`) | 32 bis 50 px, je nach Breite |
+| Abschnittstitel (`h2`) | 32 px |
+| Alarmtitel, Diagrammtitel (`h3`) | 20 bis 21 px |
+| OEE | 54 px |
+| Temperatur, Geschwindigkeit in der Nahaufnahme | 34 px |
+| Temperatur auf dem Schild | 28 px |
+| Fließtext | 16 px |
+| Kleinste Schrift | 13 px |
 
 ## Abstände und Layout
 
 | Was | Wert |
 |---|---|
-| Seite | `mx-auto max-w-7xl p-6` |
-| Zwischen Abschnitten | `space-y-6` |
-| Innerhalb eines Abschnitts | `space-y-2` (Listen), `gap-3` (Kopfzeilen) |
-| Kartenraster | `grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5` |
-| Innenabstand Karte | `p-4` |
-| Blöcke in einer Karte | `mt-4`, Trennlinie `border-t border-slate-200 pt-3` |
+| Inhalt | höchstens 1360 px breit, Rand 24 px (bis 600 px Breite: 16 px) |
+| Halle | volle Breite, höchstens 1700 px |
+| Zwischen Abschnitten | 56 px |
+| Radien | Nahaufnahme 14 px, Alarmkarte 12 px, Buttons 8 px |
+| Höhe der Buttons | mindestens 44 px, damit man sie mit dem Finger trifft |
 
-Karten einer Reihe sind gleich hoch (`h-full flex-col`, letzte Zeile `mt-auto`). Kopfzeilen mit
-`flex flex-wrap`, damit sie auf schmalen Bildschirmen umbrechen.
-
-## Bausteine
-
-| Baustein | Klassen |
+| Bildschirmbreite | Was sich ändert |
 |---|---|
-| `Card` | `rounded-lg border border-slate-200 bg-white p-4 shadow-sm` |
-| `Badge` | `rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap` + Ton |
-| `Button` (Hauptaktion) | `rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-60` |
-| Umschalter (`PeriodSelect`) | Gruppe `rounded-md border border-slate-300`; gewählt `bg-slate-800 text-white`, sonst `bg-white text-slate-700 hover:bg-slate-100` |
-| Auswahlliste | `rounded-md border border-slate-300 bg-white px-2 py-1` |
-| `Notice` | `text-sm` + Textfarbe des Tons |
-| `MessageBox` | `rounded-lg border p-4`; Fehler `border-red-200 bg-red-50 text-red-800`, Warnung `border-amber-200 bg-amber-50 text-amber-900` |
+| unter 1080 px | Halle und Schilder scrollen zusammen seitwärts, die Seite selbst nicht |
+| bis 900 px | Nahaufnahme und Diagramme untereinander, Alarmkarte einspaltig |
+| bis 600 px | Eskalationsstufen untereinander, kompakte Tabelle |
 
-Radien: Karten und Kästen `rounded-lg`, Buttons und Eingaben `rounded-md`, Badges `rounded-full`.
+## Bewegung
+
+- Bewegung zeigt Daten: Eine Maschine bewegt sich so schnell wie `live.speed / idealRatePerMin`.
+- Leerlauf und Störung bremsen weich ab. Ohne Daten oder ohne Verbindung steht die Halle still.
+- Bei `prefers-reduced-motion: reduce` gibt es nur ein stehendes Bild.
 
 ## Barrierefreiheit
 
-- Fokus sichtbar: Buttons und Auswahl bekommen `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600`.
-- `role="status"` für Zustände, die sich ändern (Verbindung, „Backend startet“), `role="alert"` für Fehler.
-- Überschriften ohne Sprünge: `h1` → `h2` (Abschnitte) → `h3` (Karten) → `h4`.
-- Diagramme haben immer eine Tabellenansicht.
+- Alles ist mit der Tastatur bedienbar. Maschinen wählt man dort über die Schilder (echte Buttons
+  mit `aria-pressed`), die Zeichnung ist nur ein zusätzlicher Weg für die Maus.
+- Der Fokus ist immer sichtbar (3 px Rand).
+- `role="status"` für Zustände, die sich ändern (Verbindung, „Backend startet“), `role="alert"`
+  für Fehler.
+- Überschriften ohne Sprünge: `h1` (Schlagzeile) → `h2` (Abschnitte) → `h3`.
