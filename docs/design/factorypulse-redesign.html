@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FactoryPulse Redesign</title>
+<meta name="claude:search" content="Interactive design prototype of a factory monitoring dashboard in German. An animated production hall shows a CNC mill, a lathe, an injection moulding machine, an assembly robot and a packaging machine on one conveyor line, with live temperature, speed, OEE, history charts and temperature alarms from a built-in simulation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d2b33);--ink:light-dark(#0f2f38,#eaf2f2);--mute:light-dark(#4d676e,#a5bdc2);
+--line:light-dark(#d5dfe0,#285059);--soft:light-dark(#eef3f2,#143a44);
+--hall:light-dark(#11414d,#08222a);--floor:light-dark(#0c323c,#061a20);
+--ok:light-dark(#157a4a,#58d295);--warn:light-dark(#8a5a00,#ffc83d);--bad:light-dark(#c22222,#ff8578);
+--curve:light-dark(#0b7a86,#54cbd4);--max:light-dark(#c4560a,#ff9a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2,h3,.num{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-weight:600;line-height:1.1}
+.num,td{font-variant-numeric:tabular-nums}
+.wrap{max-width:1360px;margin:auto;padding-inline:24px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+@media(max-width:600px){.wrap{padding-inline:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hall{background:var(--hall);color:#eaf4f4}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding-block:16px}
+.logo{display:flex;align-items:center;gap:10px;font:600 22px "Barlow Semi Condensed",sans-serif;margin-right:auto}
+.logo path{stroke-dasharray:60;animation:beat 2.4s linear infinite}
+@keyframes beat{0%{stroke-dashoffset:60}45%,100%{stroke-dashoffset:0}}
+.live{display:flex;align-items:center;gap:8px;font-size:15px}
+.live i{width:10px;height:10px;border-radius:50%;background:#58d295;animation:ping 2s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 #58d29599}70%,100%{box-shadow:0 0 0 10px #58d29500}}
+.sum{display:flex;flex-wrap:wrap;gap:16px 44px;align-items:end;padding-block:14px 6px}
+.sum h1{font-size:clamp(32px,4.4vw,50px);margin-right:auto;max-width:28ch;text-wrap:balance}
+.sum dl{display:flex;gap:36px}.sum dt{font-size:14px;color:#a9c6cb}.sum dd{font-size:30px}
+.line{overflow-x:auto;scrollbar-color:#3d6f7b transparent}
+.inner{min-width:1080px;max-width:1700px;margin:auto}
+#scene{display:block;width:100%;height:auto}
+.pick{cursor:pointer}
+.plates{display:grid;grid-template-columns:repeat(5,1fr);background:var(--floor)}
+.plates button{text-align:left;border:0;background:none;padding:14px 18px 18px;display:grid;gap:2px;transition:background .25s,color .25s;position:relative}
+.plates button:hover{background:#ffffff14}
+.plates [aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.plates [aria-pressed=true] small{color:var(--mute)}
+.plates b{font:600 18px/1.2 "Barlow Semi Condensed",sans-serif}
+.plates small{font-size:14px;color:#a9c6cb;display:flex;gap:7px;align-items:center}
+.plates small i,.state i{width:9px;height:9px;border-radius:50%;background:#8aa3a8;flex:none}
+.is-running i{background:#2fb673!important}.is-idle i{background:#f0ae12!important}.is-error i,.is-hot i{background:#ef4a3c!important}
+.plates .num{font-size:28px;margin-top:4px}
+.bar{height:5px;border-radius:3px;background:#7d9ba144;margin-top:6px;overflow:hidden}
+.bar u{display:block;height:100%;background:currentColor;transform-origin:left;transition:transform .9s linear}
+.is-hot .bar u{background:#ef4a3c}
+/* machine paint; the variables also reach into <use> copies */
+.b{fill:#e9eff0}.s{fill:#bccacd}.d{fill:#1c3f49}.w{fill:#0a252d}.st{fill:#94a9ae}.sh{fill:#6f878d}.y{fill:#ffc83d}.o{fill:#ff7d22}.od{fill:#d95f0c}.t{fill:#2aa9b0}
+.m{--lr:#5a2b2b;--ly:#5b4d22;--lg:#1d4a37;--glow:#d9f3f0;--cone:.13;--in:.16}
+.m.is-running{--lg:#3ee28d}.m.is-idle{--ly:#ffcc33;--cone:.05;--in:.05}.m.is-error{--lr:#ff4b3a;--glow:#ff4b3a;--cone:.16;--in:.3}.m.is-hot{--lr:#ff4b3a}
+.cone{fill:var(--glow);opacity:var(--cone);transition:opacity .6s}
+.lit{fill:var(--glow);opacity:var(--in);transition:opacity .6s}
+.m.is-error .cone,.m.is-error .lit{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.04}}
+.gl{fill:var(--lg)}.yl{fill:var(--ly)}.rl{fill:var(--lr)}
+.scr{fill:#7fe0d4;transition:opacity .4s}.m:not(.is-running) .scr{opacity:.25}
+.heat{opacity:0;transition:opacity .8s}.is-hot .heat{opacity:1}
+.puff{fill:#ffb59c;transform-box:fill-box;transform-origin:center;animation:rise 2.6s infinite ease-out;opacity:0}
+@keyframes rise{0%{opacity:0;transform:translateY(0) scale(.5)}25%{opacity:.22}100%{opacity:0;transform:translateY(-70px) scale(2)}}
+</style>
+<header class="hall">
+<div class="wrap">
+<div class="top">
+<div class="logo"><svg width="38" height="26" viewBox="0 0 38 26" fill="none" stroke="#ffc83d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g opacity=".35"><path style="animation:none;stroke-dasharray:none" d="M2 14h8l4-10 7 19 5-13 2 4h8"/></g><path pathLength="60" d="M2 14h8l4-10 7 19 5-13 2 4h8"/></svg>FactoryPulse</div>
+<div class="live" role="status"><i></i>Live verbunden</div>
+<div class="live num" id="clock"></div>
+</div>
+<div class="sum">
+<h1 id="head">Produktion läuft</h1>
+<dl><div><dt>Teile pro Minute</dt><dd class="num" id="ppm">–</dd></div><div><dt>Offene Alarme</dt><dd class="num" id="nal">–</dd></div></dl>
+</div>
+</div>
+<div class="line" tabindex="0" aria-label="Produktionslinie, seitlich scrollbar"><div class="inner">
+<svg id="scene" viewBox="0 40 1600 470" role="img" aria-label="Animierte Produktionslinie mit fünf Maschinen">
+<defs>
+<symbol id="tower" viewBox="0 0 20 66" overflow="visible"><rect class="sh" x="8" y="42" width="4" height="24"/><rect class="rl" x="3" y="0" width="14" height="13" rx="3"/><rect class="yl" x="3" y="14" width="14" height="13" rx="1"/><rect class="gl" x="3" y="28" width="14" height="13" rx="1"/></symbol>
+<symbol id="gate" viewBox="0 0 84 70" overflow="visible"><rect class="d" width="84" height="70" rx="8"/><rect x="0" y="0" width="84" height="13" rx="6" fill="#28525e"/><rect class="gl" x="12" y="5" width="18" height="4" rx="2"/><rect class="yl" x="33" y="5" width="18" height="4" rx="2"/><rect class="rl" x="54" y="5" width="18" height="4" rx="2"/><path d="M10 24h64v46H10z" fill="#0f2f38"/><path d="M18 24v46M26 24v46M34 24v46M42 24v46M50 24v46M58 24v46M66 24v46" stroke="#28525e" stroke-width="5"/></symbol>
+<g id="i0"><path class="st" d="M-15-20h30v20h-30z"/><path d="M-15-20h30v5h-30z" fill="#c9d5d7"/></g>
+<g id="i1"><path class="st" d="M-15-20h8v8h14v-8h8v20h-30z"/><path d="M-15-20h8v4h-8zM7-20h8v4H7z" fill="#dfe8e9"/></g>
+<g id="i2"><path class="st" d="M-16-16h12v-5h10v5h10v12h-10v4h-10v-4h-12z"/><path d="M-16-14h32v3h-32z" fill="#dfe8e9"/></g>
+<g id="i3"><rect class="t" x="-16" y="-22" width="32" height="22" rx="5"/><rect x="-10" y="-17" width="20" height="8" rx="2" fill="#177f86"/></g>
+<g id="i4"><rect class="t" x="-16" y="-22" width="32" height="22" rx="5"/><rect class="o" x="-10" y="-28" width="20" height="13" rx="3"/><circle cx="0" cy="-8" r="3" fill="#eaf4f4"/></g>
+<g id="i5"><path d="M-18-28h36v28h-36z" fill="#d9a566"/><path d="M-18-28h36v6h-36z" fill="#c18b49"/><path d="M-4-28h8v14h-8z" fill="#f0d3a4"/></g>
+<clipPath id="c1"><rect x="48" y="166" width="168" height="152" rx="8"/></clipPath>
+<clipPath id="c2"><rect x="42" y="212" width="194" height="110" rx="8"/></clipPath>
+<clipPath id="c5"><rect x="66" y="150" width="188" height="190"/></clipPath>
+<g id="puffs"><circle class="puff" cx="120" cy="120" r="12"/><circle class="puff" cx="160" cy="116" r="14" style="animation-delay:.8s"/><circle class="puff" cx="195" cy="122" r="11" style="animation-delay:1.6s"/></g>
+</defs>
+<g aria-hidden="true">
+<path d="M0 72h1600M0 96h1600" stroke="#2b6270" stroke-width="5"/>
+<path id="truss" stroke="#2b6270" stroke-width="3" fill="none"/>
+<g id="lamps"></g>
+<rect y="400" width="1600" height="110" fill="var(--floor)"/>
+<path d="M0 409h1600" stroke="#ffc83d" stroke-width="4" stroke-dasharray="34 16" opacity=".75"/>
+</g>
+
+<g class="m pick" id="m0" data-i="0">
+<path class="cone" d="M130 104h60l100 296H30z"/>
+<use href="#tower" x="246" y="66" width="20" height="66"/>
+<path class="s" d="M56 130h212l14 14H42z"/>
+<rect class="b" x="28" y="142" width="264" height="258" rx="10"/>
+<rect class="s" x="28" y="346" width="264" height="54" rx="8"/><rect class="t" x="28" y="332" width="264" height="8"/>
+<rect class="sh" x="42" y="160" width="180" height="164" rx="12"/><rect class="w" x="48" y="166" width="168" height="152" rx="8"/>
+<g clip-path="url(#c1)">
+<rect class="lit" x="48" y="166" width="168" height="152"/>
+<path d="M66 166v152M198 166v152" stroke="#24505b" stroke-width="6"/>
+<g id="ctab"><rect class="sh" x="66" y="294" width="132" height="12" rx="2"/><path d="M80 306h104v14H80z" class="d"/><path class="st" d="M88 274h12v20H88zM164 274h12v20h-12z"/><rect x="100" y="262" width="64" height="32" fill="#b9c7ca"/><rect x="100" y="262" width="64" height="5" fill="#e2eaeb"/><rect id="ccut" class="w" x="108" y="262" width="0" height="9"/></g>
+<g id="cspin"><rect class="s" x="108" y="120" width="48" height="88" rx="4"/><path class="d" d="M108 178h48v6h-48z"/><path class="sh" d="M114 208h36l-8 16h-20z"/><rect class="st" x="124" y="224" width="16" height="9"/><rect x="128" y="233" width="8" height="28" fill="#e2eaeb"/><path id="cflu" stroke="#6f878d" stroke-width="2"/><path id="ccool" d="M152 206l-14 52" stroke="#8fe6ea" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5"/></g>
+<g id="cchips" fill="#ffd873"></g>
+</g>
+<path d="M66 170h34l-46 144h-4V214z" fill="#fff" opacity=".07"/><rect class="st" x="206" y="226" width="6" height="40" rx="3"/>
+<rect class="d" x="232" y="166" width="50" height="98" rx="6"/><rect class="w" x="237" y="172" width="40" height="38" rx="3"/>
+<g class="scr" id="cscr"><rect x="241" y="198" width="6" height="8"/><rect x="250" y="190" width="6" height="16"/><rect x="259" y="194" width="6" height="12"/><rect x="268" y="184" width="6" height="22"/></g>
+<circle class="st" cx="244" cy="222" r="4"/><circle class="st" cx="257" cy="222" r="4"/><circle class="st" cx="270" cy="222" r="4"/><circle cx="257" cy="246" r="9" fill="#ffc83d"/><circle cx="257" cy="246" r="6" fill="#e03a2c"/>
+<path d="M44 360h60M44 368h60M44 376h60" stroke="#93a7ab" stroke-width="3"/>
+<g class="heat"><use href="#puffs"/></g>
+</g>
+
+<g class="m pick" id="m1" data-i="1" transform="translate(320)">
+<path class="cone" d="M130 104h60l100 296H30z"/>
+<use href="#tower" x="256" y="114" width="20" height="66"/>
+<path class="s" d="M42 178h238l18 18H22z"/><path class="b" d="M20 194h280v196a10 10 0 0 1-10 10H30a10 10 0 0 1-10-10z"/>
+<rect class="s" x="20" y="350" width="280" height="50" rx="8"/><rect class="t" x="20" y="336" width="280" height="8"/>
+<rect class="sh" x="36" y="206" width="206" height="122" rx="12"/><rect class="w" x="42" y="212" width="194" height="110" rx="8"/>
+<g clip-path="url(#c2)">
+<rect class="lit" x="42" y="212" width="194" height="110"/><path class="d" d="M42 302h194v20H42z"/>
+<rect class="s" x="40" y="222" width="30" height="82" rx="3"/>
+<rect class="sh" x="70" y="226" width="30" height="74" rx="4"/><g id="ljaw" class="s"></g>
+<rect id="lraw" x="100" y="243" width="50" height="40" fill="#b9c7ca"/><rect id="lfin" x="150" y="250" width="50" height="26" fill="#dbe4e6"/><g id="lhi" stroke="#7f969b" stroke-width="2"></g>
+<path class="sh" d="M200 263l16-11v22z"/><rect class="s" x="214" y="248" width="26" height="30" rx="3"/>
+<g id="ltool"><path d="M-5 3l5-5 6 5v12H-5z" class="y"/><rect class="st" x="-9" y="14" width="20" height="16"/><rect class="s" x="-24" y="28" width="50" height="16" rx="3"/></g>
+<g id="lchips" fill="#ffd873"></g>
+</g>
+<path d="M66 216h30l-38 102H46v-46z" fill="#fff" opacity=".07"/>
+<rect class="d" x="250" y="206" width="42" height="92" rx="6"/><rect class="w" x="254" y="211" width="34" height="32" rx="3"/><path id="lscr" class="scr" style="fill:none;stroke:#7fe0d4;stroke-width:2"/>
+<circle class="st" cx="262" cy="254" r="4"/><circle class="st" cx="280" cy="254" r="4"/><circle cx="271" cy="276" r="9" fill="#ffc83d"/><circle cx="271" cy="276" r="6" fill="#e03a2c"/>
+<path d="M36 364h60M36 372h60M36 380h60" stroke="#93a7ab" stroke-width="3"/>
+<g class="heat"><use href="#puffs" y="50"/></g>
+</g>
+
+<g class="m pick" id="m2" data-i="2" transform="translate(640)">
+<path class="cone" d="M130 104h60l100 296H30z"/>
+<use href="#tower" x="276" y="112" width="20" height="66"/>
+<rect class="b" x="262" y="176" width="48" height="160" rx="6"/><rect class="w" x="268" y="186" width="36" height="34" rx="3"/><path id="iscr" class="scr" style="fill:none;stroke:#7fe0d4;stroke-width:2"/>
+<path class="st" d="M274 232h24v4h-24zM274 241h24v4h-24z"/>
+<rect class="b" x="10" y="332" width="300" height="68" rx="8"/><rect class="t" x="10" y="342" width="300" height="8"/><rect class="s" x="10" y="366" width="300" height="34" rx="8"/>
+<rect class="w" x="16" y="196" width="142" height="136" rx="6"/><rect class="lit" x="16" y="196" width="142" height="136"/>
+<path class="st" d="M30 222h122v7H30zM30 300h122v7H30z"/>
+<rect class="s" x="22" y="208" width="16" height="114" rx="2"/>
+<rect id="ipis" class="st" x="38" y="254" width="20" height="20"/>
+<g id="imov"><rect class="s" x="58" y="212" width="14" height="106" rx="2"/><rect class="sh" x="72" y="232" width="22" height="66"/><path class="d" d="M88 252h6v26h-6z"/></g>
+<rect class="s" x="136" y="208" width="16" height="114" rx="2"/><rect class="sh" x="114" y="232" width="22" height="66"/><rect id="imelt" x="108" y="252" width="28" height="26" rx="4" fill="#ff9a3d" opacity="0"/>
+<rect id="ipart" class="t" x="-13" y="-11" width="26" height="22" rx="4" opacity="0"/>
+<path d="M44 200h30l-34 128H20v-40z" fill="#fff" opacity=".07"/>
+<path class="sh" d="M152 260l10-8h6v26h-6l-10-8z"/><rect class="s" x="166" y="250" width="98" height="30" rx="4"/>
+<g id="iband" fill="#ff8a2a"><rect x="174" y="247" width="11" height="36" rx="2"/><rect x="191" y="247" width="11" height="36" rx="2"/><rect x="208" y="247" width="11" height="36" rx="2"/></g>
+<path class="st" d="M172 280h14v52h-14zM240 280h14v52h-14z"/>
+<path d="M196 178h62l-18 58v14h-26v-14z" fill="#cfe9ea" opacity=".35"/><path class="t" d="M203 200h48l-11 36v14h-26v-14z"/><path class="s" d="M192 172h70v8h-70z"/>
+<g id="igran" fill="#8fe6ea"></g>
+<g class="heat"><use href="#puffs" y="56" x="50"/></g>
+</g>
+
+<g class="m pick" id="m3" data-i="3" transform="translate(960)">
+<path class="cone" d="M130 104h60l100 296H30z"/>
+<g stroke="#5b8791" stroke-width="2" opacity=".55" fill="none"><path d="M22 210h276M22 250h276M22 290h276M22 330h276M22 370h276"/><path d="M50 210v190M80 210v190M110 210v190M140 210v190M170 210v190M200 210v190M230 210v190M260 210v190"/></g>
+<path class="y" d="M16 200h7v200h-7zM297 200h7v200h-7z"/><use href="#tower" x="290" y="134" width="20" height="66"/>
+<path class="b" d="M28 340h72v60H28zM220 340h72v60h-72z"/><path class="s" d="M24 332h80v10H24zM216 332h80v10h-80z"/>
+<g id="rsrc"><use href="#i3" x="64" y="332"/></g><g id="rdst"><use href="#i3" x="256" y="332"/></g><rect id="rcap" class="o" x="246" y="304" width="20" height="13" rx="3"/>
+<path class="d" d="M112 386h96v14h-96z"/><path class="od" d="M124 386l10-52h52l10 52z"/>
+<g id="ra1"><path class="o" d="M-22 0a22 22 0 0 0 44 0L15-100h-30z"/><path class="od" d="M6 0L5-100h10L22 0z"/><circle class="d" r="13"/><circle class="st" r="6"/></g>
+<g id="ra2"><path class="o" d="M-18 0a18 18 0 0 0 36 0L10-95h-20z"/><path class="od" d="M5 0L3-95h7L18 0z"/><circle class="d" r="11"/><circle class="st" r="5"/></g>
+<g id="rtool"><circle class="d" r="10"/><rect class="st" x="-5" y="4" width="10" height="12"/><rect class="d" x="-15" y="15" width="30" height="6" rx="2"/><path id="rg1" class="s" d="M-15 20h5v14h-5z"/><path id="rg2" class="s" d="M10 20h5v14h-5z"/><rect id="rheld" class="o" x="-10" y="21" width="20" height="13" rx="3"/></g>
+<g class="heat"><use href="#puffs" y="40"/></g>
+</g>
+
+<g class="m pick" id="m4" data-i="4" transform="translate(1280)">
+<path class="cone" d="M130 104h60l100 296H30z"/>
+<use href="#tower" x="252" y="84" width="20" height="66"/>
+<rect class="w" x="60" y="170" width="200" height="164"/><rect class="lit" x="60" y="170" width="200" height="164"/>
+<g clip-path="url(#c5)">
+<g id="ppress"><rect class="st" x="150" y="100" width="20" height="96"/><rect class="s" x="128" y="194" width="64" height="16" rx="3"/><rect class="y" x="134" y="210" width="52" height="5"/></g>
+<g id="pb1" class="bx"></g><g id="pb2" class="bx"></g>
+</g>
+<rect class="b" x="36" y="144" width="248" height="34" rx="8"/><rect class="t" x="36" y="164" width="248" height="7"/>
+<rect class="b" x="40" y="170" width="28" height="230" rx="4"/><rect class="s" x="252" y="170" width="28" height="230" rx="4"/>
+<rect class="b" x="40" y="342" width="240" height="58" rx="6"/><rect class="d" x="52" y="332" width="216" height="11" rx="5"/><path id="pbelt" d="M56 337.500h208" stroke="#5b8791" stroke-width="3" stroke-dasharray="10 8"/>
+<path class="s" d="M40 372h240v22a6 6 0 0 1-6 6H46a6 6 0 0 1-6-6z"/>
+<rect class="w" x="46" y="190" width="16" height="30" rx="2"/><rect class="scr" x="49" y="196" width="10" height="4"/><rect class="scr" x="49" y="204" width="7" height="4"/><circle cx="54" cy="236" r="6" fill="#e03a2c"/>
+<g class="heat"><use href="#puffs" y="24"/></g>
+</g>
+
+<g aria-hidden="true">
+<rect x="0" y="448" width="1600" height="16" fill="#28525e"/><path id="tread" d="M0 451h1600" stroke="#5b8791" stroke-width="3" stroke-dasharray="14 12"/>
+<g id="rollers"></g><path d="M0 474h1600" stroke="#3d6f7b" stroke-width="5"/>
+<g id="items"></g>
+<g id="gates"></g>
+</g>
+</svg>
+<div class="plates" id="plates"></div>
+</div></div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:56px;padding-block:32px 48px}
+.dh{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:20px}
+.dh h2,main h2{font-size:32px}.dh .seg{margin-left:auto}
+.state{display:inline-flex;gap:8px;align-items:center;font-weight:500}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 18px;height:44px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.det{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:36px}
+.zoom{background:var(--hall);border-radius:14px;overflow:hidden;color:#eaf4f4}
+.zoom svg{display:block;width:100%;height:auto;max-height:380px}
+.vals{display:grid;grid-template-columns:1fr 1fr;background:var(--floor)}
+.vals div{padding:14px 20px 18px}.vals dt{font-size:15px;color:#a9c6cb}.vals dd{font-size:34px}.vals small{display:block;font:400 14px Barlow,sans-serif;color:#a9c6cb;margin-top:4px}
+.oee{display:grid;grid-template-columns:auto 1fr;gap:12px 26px;align-items:center;margin-top:22px}
+.oee>div:first-child .num{font-size:54px}.oee p{color:var(--mute);font-size:15px}
+.fac{display:grid;gap:9px}.fac div{display:grid;grid-template-columns:104px 1fr 66px;gap:10px;align-items:center;font-size:15px}
+.fac dd{text-align:right}.trk{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.trk u{display:block;height:100%;background:var(--curve);transform-origin:left;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.charts{display:grid;gap:22px;align-content:space-between}
+.charts h3{font-size:20px}.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);margin:4px 0}
+.key span::before{content:"";display:inline-block;width:18px;border-top:3px solid var(--c);vertical-align:middle;margin-right:7px}.key .dash::before{border-top-style:dashed}
+.ch{display:block;width:100%;height:240px;touch-action:pan-y}.ch text{fill:var(--mute);font-size:13px}.tip{min-height:21px;font-size:14px}
+@media(max-width:900px){.det{grid-template-columns:minmax(0,1fr)}.dh .seg{margin-left:0}}
+@media(max-width:420px){.oee{grid-template-columns:1fr}}
+</style>
+<main class="wrap">
+<section aria-labelledby="dn">
+<div class="dh"><h2 id="dn"></h2><span class="state" id="ds"></span><div class="seg" id="per" role="group" aria-label="Zeitraum"><button data-m="60">1 h</button><button data-m="480">8 h</button><button data-m="1440">24 h</button></div></div>
+<div class="det">
+<div>
+<div class="zoom"><svg id="zoom" aria-hidden="true"><use id="zu"/></svg>
+<dl class="vals"><div><dt>Temperatur</dt><dd class="num"><span id="vt"></span><small id="vtl"></small></dd></div><div><dt>Geschwindigkeit</dt><dd class="num"><span id="vs"></span><small id="vsl"></small></dd></div></dl></div>
+<div class="oee"><div><p id="ol">OEE</p><p class="num" id="ov" style="color:var(--ink)"></p></div><dl class="fac" id="fac"></dl></div>
+<p id="basis" style="color:var(--mute);font-size:15px;margin-top:12px"></p>
+</div>
+<div class="charts">
+<div><h3>Temperatur in °C</h3><div class="key"><span style="--c:var(--curve)">Durchschnitt</span><span style="--c:var(--max)">Maximum</span><span class="dash" style="--c:var(--bad)">Alarmgrenze</span></div><svg class="ch" id="ct" role="img" aria-label="Temperaturverlauf"></svg><p class="tip num" id="tt"></p></div>
+<div><h3>Geschwindigkeit in Teilen pro Minute</h3><div class="key"><span style="--c:var(--curve)">Durchschnitt</span><span class="dash" style="--c:var(--mute)">Idealrate</span></div><svg class="ch" id="cs" role="img" aria-label="Geschwindigkeitsverlauf"></svg><p class="tip num" id="ts"></p></div>
+</div>
+</div>
+</section>
+
+<style>
+.al{display:grid;gap:14px;margin-top:18px}
+.al article{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) auto;gap:16px 32px;align-items:center;background:var(--soft);border-radius:12px;padding:20px 24px;animation:in .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(-12px)}}
+.al h3{font-size:21px}.al p{font-size:15px;color:var(--mute)}.al strong{color:var(--bad);font-weight:600}.al .done{color:var(--ok)}
+.esc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:14px;color:var(--mute)}
+.esc li::before{content:"";display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:6px}
+.esc .on{color:var(--ink);font-weight:500}.esc .on::before{background:var(--bad)}
+.esc li{position:relative}.esc li u{position:absolute;top:0;left:0;height:8px;width:100%;border-radius:4px;background:var(--bad);opacity:.45;transform-origin:left}
+.ack{border:0;border-radius:8px;background:light-dark(#c22222,#ffb0a7);color:light-dark(#fff,#3a0c08);font-weight:600;padding:0 22px;height:46px}.ack:active{transform:scale(.97)}
+.none{color:var(--mute);margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--mute);font-size:15px}
+.demo{border-top:1px solid var(--line);padding-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--mute);font-size:15px}
+.demo p{flex:1 1 340px}.demo button{border:1px solid var(--line);background:none;border-radius:8px;height:44px;padding:0 16px;color:var(--ink)}.demo button:hover{background:var(--soft)}
+@media(max-width:900px){.al article{grid-template-columns:minmax(0,1fr)}.ack{justify-self:start}}
+@media(max-width:600px){table{table-layout:fixed}th,td{font-size:13px;padding-right:6px;overflow-wrap:break-word;hyphens:auto}th{font-size:13px}th:first-child{width:38%}.ro{display:none}.esc{grid-template-columns:1fr}.al article{padding:18px}}
+</style>
+<section><h2>Offene Alarme</h2><div class="al" id="open" aria-live="polite"></div></section>
+<section><h2>Geschlossene Alarme</h2><table><thead><tr><th>Maschine</th><th>Ausgelöst</th><th>Auslösewert</th><th>Höchste Stufe</th></tr></thead><tbody id="closed"></tbody></table></section>
+<div class="demo"><p>Entwurf mit simulierten Daten. Die Knöpfe gibt es nur hier, um die Zustände der gewählten Maschine zu zeigen.</p><button data-p="running">Läuft</button><button data-p="idle">Leerlauf</button><button data-p="error">Störung</button><button data-p="overheating">Überhitzen</button></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+const f1=n=>n.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}),pc=v=>v==null?'–':f1(v*100)+' %',hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+/* ---------- simulation: same rules as simulator/src/machine.ts ---------- */
+const M=[['M-01','CNC-Fräse 1',12,.93,.02,62,80],['M-02','Drehmaschine 1',15,.9,.03,60,80],['M-03','Spritzgussmaschine 1',30,.88,.05,55,70],['M-04','Montageroboter 1',24,.95,.01,45,65],['M-05','Verpackungsmaschine 1',40,.92,.02,40,60]]
+.map(([id,name,ideal,f,scrap,norm,lim],i)=>({i,id,name,ideal,f,scrap,norm,lim,phase:'running',left:rnd(60,180)|0,temp:norm,speed:0,frac:0,hist:[],cur:null,rate:0,p:rnd(0,1),belt:0}));
+const DUR={running:[60,180],overheating:[60,90],idle:[10,25],error:[15,40]};
+let open=[],closed=[],aid=0;
+const setPhase=(m,p)=>{m.phase=p;m.left=Math.round(rnd(...DUR[p]))};
+const status=m=>m.phase==='overheating'?'running':m.phase;
+function tick(m,t,past){
+ if(m.left--<=0)setPhase(m,m.phase==='running'?(Math.random()<.25?'error':'idle'):m.phase==='overheating'?'error':Math.random()<.15?'overheating':'running');
+ const run=status(m)==='running';
+ m.speed=run?m.ideal*(m.f+rnd(-.03,.03)):0;
+ m.frac+=m.speed/60;const n=Math.floor(m.frac);m.frac-=n;let sc=0;for(let k=0;k<n;k++)if(Math.random()<m.scrap)sc++;
+ const goal=m.phase==='running'?m.norm:m.phase==='overheating'?m.lim+15:25;
+ m.temp+=(goal-m.temp)*.03;m.shown=m.temp+rnd(-.3,.3);
+ const b=Math.floor(t/6e4)*6e4;
+ if(!m.cur||m.cur.t!==b){if(m.cur){m.hist.push(m.cur);if(m.hist.length>1440)m.hist.shift()}m.cur={t:b,n:0,ts:0,mx:0,ss:0,run:0,parts:0,scrap:0}}
+ const c=m.cur;c.n++;c.ts+=m.shown;c.mx=Math.max(c.mx,m.shown);c.ss+=m.speed;c.run+=run;c.parts+=n;c.scrap+=sc;
+ let a=open.find(a=>a.m===m);
+ if(m.shown>m.lim){if(!a){a={id:++aid,m,at:t,val:m.shown,lvl:1,next:t+12e4,ack:past?t+rnd(40,280)*1e3:0};open.unshift(a)}a.clear=false}
+ else if(a&&m.shown<m.lim-5)a.clear=true;
+ if(a){const acked=a.ack&&a.ack<=t;if(!acked&&a.lvl<3&&t>=a.next){a.lvl++;a.next=t+12e4}if(acked&&a.clear){open=open.filter(x=>x!==a);closed.unshift(a);closed.length=Math.min(closed.length,6)}}
+}
+const now0=Date.now();
+for(let s=86400;s>0;s--){const t=now0-s*1e3;for(const m of M)tick(m,t,true)}
+open=[];
+[['running',62],['running',60],['overheating',69],['running',45],['running',40]].forEach(([p,t],i)=>{setPhase(M[i],p);M[i].temp=t;M[i].left=70+i*17});
+M[2].left=75;
+
+/* ---------- hall ---------- */
+$('truss').setAttribute('d',Array.from({length:40},(_,i)=>`M${i*40} 96l20-24 20 24`).join(''));
+$('lamps').innerHTML=M.map((_,i)=>`<path d="M${320*i+160} 96v-24" stroke="#2b6270" stroke-width="4"/><rect x="${320*i+124}" y="94" width="72" height="11" rx="4" fill="#d9f3f0"/>`).join('');
+$('rollers').innerHTML=Array.from({length:41},(_,i)=>`<circle cx="${i*40}" cy="465" r="6" fill="#5b8791"/>`).join('');
+$('gates').innerHTML=M.map((_,i)=>`<g class="m" id="g${i}"><use href="#gate" x="${320*i+118}" y="404" width="84" height="70"/></g>`).join('');
+$('items').innerHTML=[0,1,2,3,4,5].map(s=>`<g id="seg${s}">${[0,1,2,3].map(k=>`<use href="#i${s}" x="${320*s-160+k*80}" y="448"/>`).join('')}</g>`).join('');
+$('plates').innerHTML=M.map((m,i)=>`<button data-i="${i}" id="p${i}"><b>${m.name}</b><small><i></i><span></span></small><span class="num"></span><span class="bar"><u></u></span></button>`).join('');
+for(const g of ['pb1','pb2'])$(g).innerHTML='<path class="fl" stroke="#c18b49" stroke-width="5" stroke-linecap="round"/><path class="fr" stroke="#c18b49" stroke-width="5" stroke-linecap="round"/><path d="M-26-44h52V0h-52z" fill="#d9a566"/><path class="tp" d="M-5-46H5v20H-5z" fill="#f0d3a4"/><path d="M8-14h10M8-9h10" stroke="#a87437" stroke-width="2"/>';
+const chips=(id,n)=>{$(id).innerHTML='<rect width="5" height="2.500" rx="1"/>'.repeat(n);return[...$(id).children].map((e,k)=>({e,o:k/n,a:rnd(-2.6,-.5),v:rnd(30,70)}))};
+const cc=chips('cchips',14),lc=chips('lchips',12);
+$('igran').innerHTML='<circle r="2.500"/>'.repeat(7);const gran=[...$('igran').children];
+$('ljaw').innerHTML='<rect x="96" width="12" height="9" rx="2"/>'.repeat(4);const jaws=[...$('ljaw').children];
+$('lhi').innerHTML='<path/>'.repeat(4);const his=[...$('lhi').children];
+const tr=(id,s)=>$(id).setAttribute('transform',s),at=(id,k,v)=>$(id).setAttribute(k,v);
+function fly(list,x,y,t,on){for(const c of list){const u=(t*1.3+c.o)%1;c.e.setAttribute('transform',`translate(${x+Math.cos(c.a)*c.v*u} ${y+Math.sin(c.a)*c.v*u+90*u*u}) rotate(${u*500})`);c.e.style.opacity=on*(1-u)}}
+/* one draw function per machine: p = progress of the cycle (0..1), t = running time, r = 0 stopped .. 1 full speed */
+const draw=[
+(p,t,r)=>{ // mill: approach, cut there and back, retract
+ const cut=ease((p-.12)/.7),dn=ease(p/.12)-ease((p-.86)/.12),x=lerp(-20,20,cut);
+ tr('cspin',`translate(${x} ${lerp(-26,6,dn)})`);tr('ctab',`translate(${Math.sin(p*6.283)*5})`);
+ at('ccut','width',48*cut);$('ccut').style.opacity=p>.95?0:1;
+ at('cflu','d',[0,1,2].map(k=>{const y=234+((k*9+t*40)%27);return`M128 ${y+3}l8-5`}).join(''));
+ at('ccool','stroke-dashoffset',-t*60);$('ccool').style.opacity=dn*r*.8;
+ fly(cc,132+x,268,t,dn*r);
+ [...$('cscr').children].forEach((e,k)=>{const h=8+8*(1+Math.sin(t*2+k*1.7));e.setAttribute('height',h);e.setAttribute('y',206-h)})},
+(p,t,r)=>{ // lathe: tool runs along the turning part
+ const a=t*9,c=ease((p-.1)/.7),x=lerp(196,122,c),out=1-ease(p/.1)+ease((p-.82)/.14),fresh=p>.97;
+ jaws.forEach((e,k)=>{const q=a+k*1.571;e.setAttribute('y',258.5+Math.sin(q)*30);e.style.opacity=Math.cos(q)>0?1:0});
+ his.forEach((e,k)=>{const q=a+k*1.571,s=Math.sin(q);e.setAttribute('d',`M100 ${263+s*20}H${x}M${x} ${263+s*13}H200`);e.style.opacity=Math.cos(q)>0?.7:0});
+ at('lraw','width',Math.max(0,(fresh?200:x)-100));at('lfin','x',x);at('lfin','width',fresh?0:200-x);
+ tr('ltool',`translate(${x} ${278+out*22})`);fly(lc,x,276,t,(1-clamp(out))*r);
+ at('lscr','d','M256 '+Array.from({length:11},(_,k)=>`${227+Math.sin(t*4+k*.9)*8*(.25+r*.75)}`).map((y,k)=>k?`L${256+k*3} ${y}`:y).join(''))},
+(p,t,r)=>{ // injection moulding: close, inject, cool, open, eject
+ const cl=ease(p/.18)-ease((p-.66)/.16),x=lerp(0,20,cl),inj=ease((p-.2)/.15)-ease((p-.45)/.2);
+ tr('imov',`translate(${x})`);at('ipis','width',20+x);
+ $('imelt').style.opacity=inj*.9;$('iband').style.opacity=.35+.65*inj*r+.15*Math.sin(t*3)*r;
+ const d=clamp((p-.8)/.18);$('ipart').style.opacity=p>.78&&p<.99?1:0;tr('ipart',`translate(105 ${265+d*d*78}) rotate(${d*50})`);
+ gran.forEach((e,k)=>{const u=(t*.7+k/7)%1;e.setAttribute('transform',`translate(${212+(k*37)%30} ${182+u*22})`);e.style.opacity=r});
+ at('iscr','d',`M272 214`+Array.from({length:9},(_,k)=>{const q=(p+k/8)%1;return`L${272+k*3.5} ${214-22*(ease(q/.25)-ease((q-.45)/.25))}`}).join(''))},
+(()=>{const A=100,B=95,bx=160,by=322;
+ const ik=(x,y,s)=>{const dx=x-bx,dy=y-by,d=Math.min(A+B-.01,Math.hypot(dx,dy)),g=Math.atan2(dx,-dy),q=Math.acos((A*A+d*d-B*B)/(2*A*d)),e=Math.acos((A*A+B*B-d*d)/(2*A*B));return[g-s*q,g-s*q+s*(Math.PI-e)]};
+ const L=ik(64,240,-1),R=ik(256,240,1);
+ return(p,t,r)=>{ // robot: grab the orange cap on the left, set it on the housing on the right
+ let q,grip,Y=240;
+ if(p<.12)q=ik(64,Y=lerp(240,276,ease(p/.12)),-1);else if(p<.2)q=ik(64,Y=276,-1);else if(p<.3)q=ik(64,lerp(276,240,ease((p-.2)/.1)),-1);
+ else if(p<.52){const u=ease((p-.3)/.22);q=[lerp(L[0],R[0],u),lerp(L[1],R[1],u)]}
+ else if(p<.62)q=ik(256,lerp(240,276,ease((p-.52)/.1)),1);else if(p<.7)q=ik(256,276,1);else if(p<.78)q=ik(256,lerp(276,240,ease((p-.7)/.08)),1);
+ else{const u=ease((p-.78)/.22);q=[lerp(R[0],L[0],u),lerp(R[1],L[1],u)]}
+ const deg=v=>v*57.2958,ex=bx+A*Math.sin(q[0]),ey=by-A*Math.cos(q[0]),wx=ex+B*Math.sin(q[1]),wy=ey-B*Math.cos(q[1]);
+ tr('ra1',`translate(${bx} ${by}) rotate(${deg(q[0])})`);tr('ra2',`translate(${ex} ${ey}) rotate(${deg(q[1])})`);tr('rtool',`translate(${wx} ${wy})`);
+ const held=p>.16&&p<.66;grip=ease((p-.12)/.05)-ease((p-.64)/.05);
+ tr('rg1',`translate(${grip*3-2})`);tr('rg2',`translate(${2-grip*3})`);
+ $('rheld').style.opacity=held?1:0;$('rcap').style.opacity=p>=.66&&p<.96?1:0;
+
+ }})(),
+(p,t,r)=>{ // packaging: box in, flaps close under the press, box out
+ const inn=ease(p/.32),out=ease((p-.7)/.3),pr=ease((p-.34)/.14)-ease((p-.52)/.14),fold=ease((p-.32)/.14);
+ const box=(g,x,f)=>{tr(g,`translate(${x} 332)`);const e=$(g),a=lerp(-2.2,0,f),w=25;e.children[0].setAttribute('d',`M-25-45l${w*Math.cos(a)} ${w*Math.sin(a)}`);e.children[1].setAttribute('d',`M25-45l${-w*Math.cos(a)} ${w*Math.sin(a)}`);e.children[3].style.opacity=f>.95?1:0};
+ box('pb1',lerp(lerp(30,160,inn),300,out),fold);box('pb2',lerp(-110,30,out),0);
+ tr('ppress',`translate(0 ${pr*68})`);at('pbelt','stroke-dashoffset',-(inn*130+out*140))}
+];
+/* parts on the robot tables: a cap waits on the left until it is grabbed */
+$('rsrc').innerHTML='<rect class="d" x="44" y="318" width="40" height="14" rx="3"/><rect id="rwait" class="o" x="54" y="305" width="20" height="13" rx="3"/>';
+const CYC=[6.5,6,5,4.2,3.2];let last=0;const seen={hall:true,zoom:true};
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+function frame(ts){
+ const dt=Math.min(.05,(ts-last)/1e3||0);last=ts;
+ if((seen.hall||seen.zoom)&&!still.matches){M.forEach((m,i)=>{
+  m.rate+=((status(m)==='running'?m.speed/m.ideal:0)-m.rate)*Math.min(1,dt*2.5);
+  if(m.rate>.002){m.p=(m.p+dt*m.rate/CYC[i])%1;m.t=(m.t||0)+dt*m.rate;m.belt=(m.belt+dt*m.rate*46)%80}
+  paint(m)})}
+ requestAnimationFrame(frame)}
+function paint(m){const i=m.i;draw[i](m.p,m.t||0,m.rate);if(i===3)$('rwait').style.opacity=m.p<.16||m.p>.86?1:0;tr('seg'+(i+1),`translate(${m.belt})`);if(!i){tr('seg0',`translate(${m.belt})`);at('tread','stroke-dashoffset',-m.belt*1.3)}}
+const ioHall=new IntersectionObserver(e=>{seen.hall=e.at(-1).isIntersecting});ioHall.observe(document.querySelector('.hall'));
+/* the close-up mirrors the same machine, so keep drawing while it is visible */
+const ioZoom=new IntersectionObserver(e=>{seen.zoom=e.at(-1).isIntersecting});ioZoom.observe($('zoom'));
+
+/* ---------- interface ---------- */
+let sel=0,mins=60;const LBL={running:'Läuft',idle:'Leerlauf',error:'Störung'};
+const hot=m=>open.some(a=>a.m===m&&!a.clear);
+const cls=m=>`is-${status(m)}${hot(m)?' is-hot':''}`,txt=m=>LBL[status(m)]+(hot(m)?', zu heiß':'');
+function live(){
+ const n=M.filter(m=>status(m)==='running').length;
+ $('head').textContent=n===5?'Alle fünf Maschinen laufen':n===0?'Die Linie steht':`${n} von 5 Maschinen ${n===1?'läuft':'laufen'}`;
+ $('ppm').textContent=f1(M.reduce((s,m)=>s+m.speed,0));$('nal').textContent=open.length;$('clock').textContent=new Date().toLocaleTimeString('de-DE');
+ M.forEach((m,i)=>{$('m'+i).setAttribute('class','m pick '+cls(m));$('g'+i).setAttribute('class','m '+cls(m));
+  const b=$('p'+i);b.className=cls(m);b.setAttribute('aria-pressed',i===sel);b.children[1].lastChild.textContent=txt(m);b.children[2].textContent=f1(m.shown)+' °C';b.children[3].firstChild.style.transform=`scaleX(${clamp(m.shown/m.lim)})`});
+ const m=M[sel];$('dn').textContent=m.name;$('ds').className='state '+cls(m);$('ds').innerHTML='<i></i>';$('ds').append(txt(m));
+ $('vt').textContent=f1(m.shown)+' °C';$('vtl').textContent=`Grenze ${f1(m.lim)} °C`;$('vs').textContent=f1(m.speed);$('vsl').textContent=`Teile/min, ideal ${f1(m.ideal)}`;
+}
+const pts=()=>{const m=M[sel],from=Date.now()-mins*6e4;return m.hist.filter(b=>b.t>=from)};
+function slow(){
+ const m=M[sel],h=pts(),S=k=>h.reduce((s,b)=>s+b[k],0),rec=S('n'),run=S('run'),pa=S('parts');
+ const A=run/rec,L=pa/(m.ideal*run/60),Q=(pa-S('scrap'))/pa;
+ $('ol').textContent=`OEE (${mins/60} h)`;$('ov').textContent=pc(A*L*Q);
+ $('fac').innerHTML=[['Verfügbarkeit',A],['Leistung',L],['Qualität',Q]].map(([n,v])=>`<div><dt>${n}</dt><span class="trk"><u style="transform:scaleX(${clamp(v)})"></u></span><dd class="num">${pc(v)}</dd></div>`).join('');
+ $('basis').textContent=`${pa.toLocaleString('de-DE')} Teile, davon ${S('scrap').toLocaleString('de-DE')} Ausschuss`;
+ chart();
+}
+function chart(){
+ const m=M[sel],h=pts();if(!h.length)return;const step=mins/60===1?1:mins===480?5:15,g=[];
+ for(let i=0;i<h.length;i+=step){const s=h.slice(i,i+step),n=s.reduce((a,b)=>a+b.n,0);g.push({t:s[0].t,avg:s.reduce((a,b)=>a+b.ts,0)/n,mx:Math.max(...s.map(b=>b.mx)),sp:s.reduce((a,b)=>a+b.ss,0)/n})}
+ plot($('ct'),$('tt'),g,20,Math.ceil((m.lim+18)/20)*20,20,[['mx','--max'],['avg','--curve']],m.lim,'--bad',b=>`${hm(b.t)} Uhr: Ø ${f1(b.avg)} °C, Maximum ${f1(b.mx)} °C`);
+ const top=m.ideal<20?20:m.ideal<=30?40:50;plot($('cs'),$('ts'),g,0,top,top/(top===50?5:4),[['sp','--curve']],m.ideal,'--mute',b=>`${hm(b.t)} Uhr: ${f1(b.sp)} Teile/min`);
+}
+function plot(svg,tip,g,lo,hi,st,lines,lim,lc,say){
+ const W=svg.clientWidth,H=240,l=30,b=24,X=i=>l+i*(W-l-6)/(g.length-1),Y=v=>8+(H-b-8)*(1-(v-lo)/(hi-lo));let s='';
+ for(let v=lo;v<=hi;v+=st)s+=`<path d="M${l} ${Y(v)}H${W}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ const k=W<460?3:5;for(let j=0;j<=k;j++){const i=Math.round(j*(g.length-1)/k);s+=`<text x="${X(i)}" y="${H-4}" text-anchor="${j?j===k?'end':'middle':'start'}">${hm(g[i].t)}</text>`}
+ s+=`<path d="M${l} ${Y(lim)}H${W}" stroke="var(${lc})" stroke-width="2" stroke-dasharray="7 5"/>`;
+ const P=key=>g.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p[key]).toFixed(1)}`).join('');
+ s+=`<path d="${P(lines.at(-1)[0])}L${X(g.length-1)} ${Y(lo)}L${l} ${Y(lo)}z" fill="var(--curve)" opacity=".1"/>`;
+ for(const[key,c]of lines)s+=`<path d="${P(key)}" fill="none" stroke="var(${c})" stroke-width="2" stroke-linejoin="round"/>`;
+ svg.innerHTML=s+`<g class="cur" visibility="hidden"><path d="M0 8V${H-b}" stroke="var(--ink)"/><circle r="5" fill="var(--curve)" stroke="var(--bg)" stroke-width="2"/></g>`;
+ const cur=svg.querySelector('.cur'),key=lines.at(-1)[0];tip.textContent='Zuletzt '+say(g.at(-1));
+ svg.onpointermove=e=>{const i=clamp(Math.round((e.clientX-svg.getBoundingClientRect().left-l)/(W-l-6)*(g.length-1)),0,g.length-1);cur.setAttribute('visibility','visible');cur.setAttribute('transform',`translate(${X(i)})`);cur.lastChild.setAttribute('cy',Y(g[i][key]));tip.textContent=say(g[i])};
+ svg.onpointerleave=()=>{cur.setAttribute('visibility','hidden');tip.textContent='Zuletzt '+say(g.at(-1))};
+}
+const ROLE=['Maschinenbediener','Schichtleiter','Produktionsleiter'];let sig='';
+function alarms(){
+ const s=open.map(a=>[a.id,a.lvl,!!a.ack,a.clear]).join('|')+closed.length+(closed[0]?.id||'');
+ if(s!==sig){sig=s;
+ $('open').innerHTML=open.map(a=>`<article><div><h3>${a.m.name}</h3><p>${f1(a.val)} °C, Grenze ${f1(a.m.lim)} °C. Seit ${hm(a.at)} Uhr</p><p>${a.clear?'<strong class="done">Behoben</strong>':'<strong>Zu heiß</strong>'}, ${a.ack?'quittiert':'nicht quittiert'}</p></div><ol class="esc" aria-label="Eskalation, Stufe ${a.lvl} von 3">${ROLE.map((r,k)=>`<li class="${k<a.lvl?'on':''}">${r}${k===a.lvl&&!a.ack?`<u id="u${a.id}" style="transform:scaleX(0)"></u>`:''}</li>`).join('')}</ol>${a.ack?'<p>Schließt nach dem Abkühlen</p>':`<button class="ack" data-a="${a.id}">Quittieren</button>`}</article>`).join('')||'<p class="none">Keine offenen Alarme.</p>';
+ $('closed').innerHTML=closed.map(a=>`<tr><td>${a.m.name}</td><td>${hm(a.at)}</td><td>${f1(a.val)} °C</td><td>${a.lvl}<span class="ro">, ${ROLE[a.lvl-1]}</span></td></tr>`).join('')}
+ for(const a of open){const u=$('u'+a.id);if(u)u.style.transform=`scaleX(${clamp(1-(a.next-Date.now())/12e4)})`}
+}
+function pick(i){sel=i;$('zu').setAttribute('href','#m'+i);$('zoom').setAttribute('viewBox',`${320*i} 56 320 348`);live();slow()}
+$('plates').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
+$('scene').onclick=e=>{const g=e.target.closest('.pick');if(g)pick(+g.dataset.i)};
+const per=()=>{for(const b of $('per').children)b.setAttribute('aria-pressed',+b.dataset.m===mins)};
+$('per').onclick=e=>{if(e.target.dataset.m){mins=+e.target.dataset.m;per();slow()}};
+$('open').onclick=e=>{const a=open.find(a=>a.id===+e.target.dataset.a);if(a){a.ack=Date.now();alarms()}};
+document.querySelector('.demo').onclick=e=>{const p=e.target.dataset.p;if(!p)return;const m=M[sel];setPhase(m,p);if(p==='overheating')m.temp=Math.max(m.temp,m.lim-3);live()};
+let sec=0;const step=()=>{const t=Date.now();for(const m of M)tick(m,t);live();alarms();if(++sec%60===0)slow()};
+step();M.forEach(m=>{m.rate=status(m)==='running'?.9:0;if(still.matches)m.p=.4;paint(m)});per();pick(0);
+const ro=new ResizeObserver(chart);ro.observe($('ct'));
+setInterval(step,1e3);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
