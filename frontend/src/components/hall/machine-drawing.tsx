@@ -1,0 +1,48 @@
+import type { ComponentType } from 'react';
+import type { RegisterDraw } from '@/hooks/use-machine-animation';
+import { getDrawingClass, MACHINE_WIDTH } from '@/lib/hall';
+import type { MachineWithState } from '@/lib/types';
+import { CncMill } from './machines/cnc-mill';
+
+export interface DrawingProps {
+  machineId: string;
+  registerDraw: RegisterDraw;
+}
+
+// Which drawing belongs to which machine
+const DRAWINGS: Partial<Record<string, ComponentType<DrawingProps>>> = {
+  'M-01': CncMill,
+};
+
+interface MachineDrawingProps {
+  machine: MachineWithState;
+  position: number; // place in the hall: 0 = first from the left
+  isHot: boolean; // has an alarm that is not cleared yet
+  isCurrent: boolean; // the live values are up to date
+  registerDraw: RegisterDraw;
+  onSelect: (machineId: string) => void;
+}
+
+// Puts the right drawing in its place and gives it the CSS classes for its state.
+export function MachineDrawing({
+  machine,
+  position,
+  isHot,
+  isCurrent,
+  registerDraw,
+  onSelect,
+}: MachineDrawingProps) {
+  const Drawing = DRAWINGS[machine.id];
+  if (!Drawing) return null; // the place in the hall stays empty
+
+  return (
+    // The click is an extra for the mouse. With the keyboard, the plate below does the same.
+    <g
+      className={`cursor-pointer ${getDrawingClass(machine.live, isHot, isCurrent)}`}
+      transform={`translate(${position * MACHINE_WIDTH})`}
+      onClick={() => onSelect(machine.id)}
+    >
+      <Drawing machineId={machine.id} registerDraw={registerDraw} />
+    </g>
+  );
+}

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getDrawingClass,
   getHeadline,
   getMachineCondition,
   getNewestUpdate,
+  getSpeedShare,
   getTemperatureShare,
   getTotalSpeed,
 } from '../src/lib/hall';
@@ -111,5 +113,36 @@ describe('getMachineCondition', () => {
 
   it('says when the machine has never sent data', () => {
     expect(getMachineCondition(null, false, false)).toEqual({ label: 'Keine Daten', tone: 'none' });
+  });
+});
+
+describe('getSpeedShare', () => {
+  const share = (state: LiveState | null, isCurrent = true) =>
+    getSpeedShare(
+      { id: 'M-01', name: 'CNC-Fräse 1', idealRatePerMin: 12, maxTemperature: 80, live: state },
+      isCurrent,
+    );
+
+  it('is the share of the ideal speed', () => {
+    expect(share({ ...running, speed: 9 })).toBe(0.75);
+  });
+
+  it('is 0 when the machine does not run or the data is not current', () => {
+    expect(share(idle)).toBe(0);
+    expect(share({ ...error, speed: 9 })).toBe(0);
+    expect(share(running, false)).toBe(0);
+    expect(share(null)).toBe(0);
+  });
+});
+
+describe('getDrawingClass', () => {
+  it('names the status, and also that the machine is too hot', () => {
+    expect(getDrawingClass(idle, false, true)).toBe('machine is-idle');
+    expect(getDrawingClass(running, true, true)).toBe('machine is-running is-hot');
+  });
+
+  it('switches everything off without current data', () => {
+    expect(getDrawingClass(running, true, false)).toBe('machine');
+    expect(getDrawingClass(null, false, true)).toBe('machine');
   });
 });

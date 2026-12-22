@@ -17,7 +17,7 @@ export function Clock() {
 
   return (
     // min-w: keeps the space free, so nothing moves when the time appears
-    <p className="min-w-16 font-heading text-[15px] font-semibold tabular-nums">
+    <p className="min-h-4 min-w-14.5 font-heading text-[15px] leading-[1.1] font-semibold tabular-nums">
       {now && timeFormat.format(now)}
     </p>
   );

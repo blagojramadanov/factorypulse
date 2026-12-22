@@ -12,7 +12,7 @@ interface DashboardHeaderProps {
 export function DashboardHeader({ connection }: DashboardHeaderProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 py-4">
-      <p className="mr-auto flex items-center gap-2.5 font-heading text-[22px] font-semibold">
+      <p className="mr-auto flex items-center gap-2.5 font-heading text-[22px] leading-[1.2] font-semibold">
         <svg
           aria-hidden="true"
           width="38"

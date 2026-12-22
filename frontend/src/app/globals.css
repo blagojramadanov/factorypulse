@@ -105,6 +105,119 @@
   }
 }
 
+/* Paint of the machines, the same in both modes */
+.paint-body {
+  fill: #e9eff0;
+}
+.paint-trim {
+  fill: #bccacd;
+}
+.paint-dark {
+  fill: #1c3f49;
+}
+.paint-window {
+  fill: #0a252d;
+}
+.paint-steel {
+  fill: #94a9ae;
+}
+.paint-steel-dark {
+  fill: #6f878d;
+}
+.paint-teal {
+  fill: #2aa9b0;
+}
+
+/* State of a machine. getDrawingClass() sets the classes, and each class only changes
+   variables: lamp colours, light colour, light of the lamp and light inside. */
+.machine {
+  --lamp-red: #5a2b2b;
+  --lamp-yellow: #5b4d22;
+  --lamp-green: #1d4a37;
+  --glow: #d9f3f0;
+  --cone-opacity: 0.13;
+  --inside-opacity: 0.16;
+}
+.machine.is-running {
+  --lamp-green: #3ee28d;
+}
+.machine.is-idle {
+  --lamp-yellow: #ffcc33;
+  --cone-opacity: 0.05;
+  --inside-opacity: 0.05;
+}
+.machine.is-error {
+  --lamp-red: #ff4b3a;
+  --glow: #ff4b3a;
+  --cone-opacity: 0.16;
+  --inside-opacity: 0.3;
+}
+.machine.is-hot {
+  --lamp-red: #ff4b3a;
+}
+.lamp-red {
+  fill: var(--lamp-red);
+}
+.lamp-yellow {
+  fill: var(--lamp-yellow);
+}
+.lamp-green {
+  fill: var(--lamp-green);
+}
+.light-cone,
+.light-inside {
+  fill: var(--glow);
+  opacity: var(--cone-opacity);
+  transition: opacity 0.6s;
+}
+.light-inside {
+  opacity: var(--inside-opacity);
+}
+.is-error .light-cone,
+.is-error .light-inside {
+  animation: light-blink 1.2s infinite;
+}
+@keyframes light-blink {
+  50% {
+    opacity: 0.04;
+  }
+}
+.screen {
+  fill: #7fe0d4;
+  opacity: 0.25;
+  transition: opacity 0.4s;
+}
+.is-running .screen {
+  opacity: 1;
+}
+.smoke {
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.is-hot .smoke {
+  opacity: 1;
+}
+.smoke-puff {
+  fill: #ffb59c;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: smoke-rise 2.6s infinite ease-out;
+}
+@keyframes smoke-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  25% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-70px) scale(2);
+  }
+}
+
 /* For people who switched off motion in their system settings */
 @media (prefers-reduced-motion: reduce) {
   *,

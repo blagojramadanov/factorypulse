@@ -14,8 +14,9 @@ page.tsx (Server, nur Rahmen)
     ├── ProductionSummary (Schlagzeile, Teile pro Minute, offene Alarme)
     ├── LoadMessage (nur solange es keine Maschinen zu zeigen gibt)
     ├── FactoryHall
+    │   ├── HallBackground
     │   ├── MachineDrawing → CncMill | Lathe | InjectionMolder | AssemblyRobot | Packager | UnknownMachine
-    │   │                    └── SignalTower
+    │   │                    └── SignalTower, Smoke
     │   ├── ConveyorBelt
     │   └── MachinePlate
     ├── MachineDetail → PeriodSelect
@@ -46,10 +47,13 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | Komponente | Props | Aufgabe |
 |---|---|---|
 | `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation` |
-| `MachineDrawing` | `machineId` und Zustand | Wählt zur Maschinen-ID die passende Zeichnung |
-| `machines/CncMill` … `Packager` | `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
+| `HallBackground` | `machineCount` | Dachträger, Lampen, Boden mit gelber Linie |
+| `MachineDrawing` | `machine`, `position`, `isHot`, `isCurrent`, `registerDraw`, `onSelect` | Wählt zur Maschinen-ID die passende Zeichnung, stellt sie an ihren Platz und setzt die CSS-Klassen für den Zustand |
+| `machines/CncMill` … `Packager` | `machineId`, `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
 | `machines/UnknownMachine` | – | Neutrale Maschine für unbekannte IDs, damit die Seite nie abstürzt |
-| `SignalTower` | – | Signalsäule mit rotem, gelbem und grünem Licht |
+| `machines/CncMillPanel` | `screenRef` | Bedienfeld der Fräse, ausgelagert, damit `CncMill` klein bleibt |
+| `SignalTower` | `x`, `y` | Signalsäule mit rotem, gelbem und grünem Licht |
+| `Smoke` | – | Rauch über einer zu heißen Maschine |
 | `ConveyorBelt` | `machineCount`, `registerDraw` | Förderband mit Werkstücken und Toren |
 | `MachinePlate` | `machine`, `isHot`, `isCurrent`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
 
@@ -91,25 +95,26 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
 | `useIsCurrent(newestUpdate)` (neu, in `hooks/`) | `boolean` | `false`, wenn 10 s lang keine neuen Werte kamen, zum Beispiel weil nur der Simulator steht |
-| `useMachineAnimation(…)` (neu, in `hooks/`) | `registerDraw` | **Eine** Schleife mit `requestAnimationFrame` für die ganze Halle |
+| `useMachineAnimation(machines, isCurrent, hallRef)` (neu, in `hooks/`) | `registerDraw` | **Eine** Schleife mit `requestAnimationFrame` für die ganze Halle |
 
 ### So arbeitet `useMachineAnimation`
 
-1. Jede Zeichnung meldet beim Start eine Funktion an, die ein Bild zeichnet.
+1. Jede Zeichnung meldet beim Start mit `registerDraw` eine Funktion an, die ein Bild zeichnet.
 2. Die Schleife merkt sich pro Maschine einen Fortschritt von 0 bis 1 und eine weiche
    Geschwindigkeit. Neue Live-Daten ändern nur die Zielgeschwindigkeit.
 3. In jedem Bild ruft sie die angemeldeten Funktionen auf. Diese ändern die SVG-Elemente direkt
    über Refs, ohne `setState`. Sonst würde React 60-mal pro Sekunde neu rendern.
-4. Die Schleife hält an, wenn Halle und Nahaufnahme nicht sichtbar sind oder der Tab im
+4. Ohne aktuelle Daten ist die Zielgeschwindigkeit 0, die Maschine bremst und steht dann still.
+5. Die Schleife hält an, wenn Halle und Nahaufnahme nicht sichtbar sind oder der Tab im
    Hintergrund ist.
 
 ## Reine Funktionen (`lib/`, mit Tests)
 
 | Datei | Inhalt |
 |---|---|
-| `hall.ts` | Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens |
+| `hall.ts` | Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
 | `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
-| `motion.ts` | Kleine Helfer für Bewegung: begrenzen, überblenden, weich anfahren |
+| `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
 
 ## Restliches Refactoring (nicht Teil des Redesigns)
 

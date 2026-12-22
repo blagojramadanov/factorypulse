@@ -5,6 +5,9 @@ import type { LiveState, MachineWithState } from './types';
 // isCurrent = the live values are up to date (see useIsCurrent). Old values must not look
 // like current ones, so without current data nothing is said about the line.
 
+// Width of one machine in the SVG of the hall
+export const MACHINE_WIDTH = 320;
+
 const NO_CURRENT_DATA = 'Keine aktuellen Daten';
 
 const NUMBER_WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];
@@ -58,4 +61,23 @@ export function getMachineCondition(
 
   const label = STATUS_LABELS[live.status];
   return isHot ? { label: `${label}, zu heiß`, tone: 'error' } : { label, tone: live.status };
+}
+
+// How fast the drawing moves: 1 = ideal speed, 0 = it stands still.
+// Without current data it always stands still, because we do not know what the machine does.
+export function getSpeedShare(machine: MachineWithState, isCurrent: boolean): number {
+  const { live, idealRatePerMin } = machine;
+  if (!isCurrent || live?.status !== 'running' || idealRatePerMin <= 0) return 0;
+  return live.speed / idealRatePerMin;
+}
+
+// CSS classes of the drawing (see globals.css). They switch the lamps, the light and the smoke.
+// Without current data there is no class for a status, so all lamps are off.
+export function getDrawingClass(
+  live: LiveState | null,
+  isHot: boolean,
+  isCurrent: boolean,
+): string {
+  if (live === null || !isCurrent) return 'machine';
+  return isHot ? `machine is-${live.status} is-hot` : `machine is-${live.status}`;
 }

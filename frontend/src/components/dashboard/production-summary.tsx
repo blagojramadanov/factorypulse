@@ -13,7 +13,7 @@ export function ProductionSummary({
   openAlarmCount,
 }: ProductionSummaryProps) {
   return (
-    <div className="flex flex-wrap items-end gap-x-11 gap-y-4 pt-3.5 pb-6">
+    <div className="flex flex-wrap items-end gap-x-11 gap-y-4 pt-3.5 pb-1.5">
       {/* clamp: grows with the window, but stays between 32 and 50 px */}
       <h1 className="mr-auto max-w-[28ch] font-heading text-[clamp(32px,4.4vw,50px)] leading-[1.1] font-semibold text-balance">
         {headline}
