@@ -3,6 +3,8 @@ import type { RegisterDraw } from '@/hooks/use-machine-animation';
 import { getDrawingClass, MACHINE_WIDTH } from '@/lib/hall';
 import type { MachineWithState } from '@/lib/types';
 import { CncMill } from './machines/cnc-mill';
+import { InjectionMolder } from './machines/injection-molder';
+import { Lathe } from './machines/lathe';
 
 export interface DrawingProps {
   machineId: string;
@@ -12,6 +14,8 @@ export interface DrawingProps {
 // Which drawing belongs to which machine
 const DRAWINGS: Partial<Record<string, ComponentType<DrawingProps>>> = {
   'M-01': CncMill,
+  'M-02': Lathe,
+  'M-03': InjectionMolder,
 };
 
 interface MachineDrawingProps {

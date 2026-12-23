@@ -52,8 +52,9 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | `machines/CncMill` … `Packager` | `machineId`, `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
 | `machines/UnknownMachine` | – | Neutrale Maschine für unbekannte IDs, damit die Seite nie abstürzt |
 | `machines/CncMillPanel` | `screenRef` | Bedienfeld der Fräse, ausgelagert, damit `CncMill` klein bleibt |
+| `machines/draw-chips.ts` | – | Bewegt die Späne von Fräse und Drehmaschine (Funktion, keine Komponente) |
 | `SignalTower` | `x`, `y` | Signalsäule mit rotem, gelbem und grünem Licht |
-| `Smoke` | – | Rauch über einer zu heißen Maschine |
+| `Smoke` | `x?`, `y?` | Rauch über einer zu heißen Maschine |
 | `ConveyorBelt` | `machineCount`, `registerDraw` | Förderband mit Werkstücken und Toren |
 | `MachinePlate` | `machine`, `isHot`, `isCurrent`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
 

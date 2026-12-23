@@ -23,7 +23,7 @@ interface AnimatedMachine {
 }
 
 const MAX_STEP_SECONDS = 0.05; // after a short hang, continue slowly instead of jumping
-const STILL_PROGRESS = 0.4; // the mill is in the middle of its work here
+const STILL_PROGRESS = 0.4; // all machines are in the middle of their work here
 
 // For "prefers-reduced-motion": one picture, without any movement
 function drawStillPose({ draw, targetRate }: AnimatedMachine): void {

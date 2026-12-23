@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { Motion } from '@/lib/motion';
-import { createChips, ease, getChipPosition, lerp } from '@/lib/motion';
+import { createChips, ease, lerp } from '@/lib/motion';
 import type { DrawingProps } from '../machine-drawing';
 import { SignalTower } from '../signal-tower';
 import { Smoke } from '../smoke';
 import { CncMillPanel } from './cnc-mill-panel';
+import { drawChips } from './draw-chips';
 
 const CYCLE_SECONDS = 6.5;
 const CHIPS = createChips(14);
@@ -41,13 +42,7 @@ export function CncMill({ machineId, registerDraw }: DrawingProps) {
       // Coolant and chips only appear while the tool is cutting.
       coolantRef.current?.setAttribute('stroke-dashoffset', String(-time * 60));
       coolantRef.current?.setAttribute('opacity', String(down * rate * 0.8));
-      CHIPS.forEach((chip, index) => {
-        const { x, y, rotation, opacity } = getChipPosition(chip, time);
-        const element = chipsRef.current?.children[index];
-        const position = `translate(${132 + toolX + x} ${268 + y}) rotate(${rotation})`;
-        element?.setAttribute('transform', position);
-        element?.setAttribute('opacity', String(opacity * down * rate));
-      });
+      drawChips(chipsRef.current, CHIPS, { x: 132 + toolX, y: 268 }, time, down * rate);
 
       // Bars on the screen of the control panel
       [...(screenRef.current?.children ?? [])].forEach((bar, index) => {

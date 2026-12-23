@@ -127,6 +127,9 @@
 .paint-teal {
   fill: #2aa9b0;
 }
+.paint-yellow {
+  fill: #ffc83d;
+}
 
 /* State of a machine. getDrawingClass() sets the classes, and each class only changes
    variables: lamp colours, light colour, light of the lamp and light inside. */
@@ -189,6 +192,12 @@
 }
 .is-running .screen {
   opacity: 1;
+}
+/* For screens that show a curve instead of bars */
+.screen-line {
+  fill: none;
+  stroke: #7fe0d4;
+  stroke-width: 2px;
 }
 .smoke {
   opacity: 0;
