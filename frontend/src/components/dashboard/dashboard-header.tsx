@@ -31,7 +31,13 @@ export function DashboardHeader({ connection }: DashboardHeaderProps) {
         </svg>
         FactoryPulse
       </p>
-      {connection && <ConnectionStatus state={connection} />}
+      {connection && (
+        // On a phone the status gets its own second line, because its longest text needs it.
+        // So the clock always stays next to the logo.
+        <div className="max-[600px]:order-last max-[600px]:w-full">
+          <ConnectionStatus state={connection} />
+        </div>
+      )}
       <Clock />
     </div>
   );
