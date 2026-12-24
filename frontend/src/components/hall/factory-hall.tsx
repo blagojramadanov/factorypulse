@@ -11,7 +11,7 @@ interface FactoryHallProps {
   hotMachineIds: Set<string>;
   isCurrent: boolean; // the live values are up to date
   selectedId: string | undefined;
-  onSelect: (machineId: string) => void;
+  onSelect?: (machineId: string) => void; // missing = nothing can be selected yet
 }
 
 // The production hall: one SVG with all machines, and one plate below each machine.

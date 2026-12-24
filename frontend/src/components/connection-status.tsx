@@ -1,6 +1,4 @@
-// State of the Socket.IO connection, as shown to the user
-// paused = closed on purpose because the tab is in the background (see useLiveData)
-export type ConnectionState = 'connecting' | 'connected' | 'disconnected' | 'paused';
+import type { ConnectionState } from '@/lib/load-state';
 
 // Text and colour together, so the state does not depend on the colour alone.
 // The colours are made for the dark header. Tailwind needs the full class names.

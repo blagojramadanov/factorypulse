@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { useIsCurrent } from '@/hooks/use-is-current';
 import { getHotMachineIds } from '@/lib/alarms';
-import { getHeadline, getNewestUpdate, getTotalSpeed } from '@/lib/hall';
+import { getHeadline, getNewestUpdate, getTotalSpeed, WAITING_MACHINES } from '@/lib/hall';
+import { getShownConnection } from '@/lib/load-state';
+import type { LoadState } from '@/lib/load-state';
 import { ClosedAlarms, OpenAlarms } from './alarm-list';
 import { DashboardHeader } from './dashboard/dashboard-header';
 import { LoadMessage } from './dashboard/load-message';
@@ -15,7 +17,6 @@ import { MachineCharts } from './machine-charts';
 import { DEFAULT_PERIOD, getPeriodLabel, PeriodSelect } from './period-select';
 import type { PeriodMinutes } from './period-select';
 import { useLiveData } from './use-live-data';
-import type { LoadState } from './use-live-data';
 import { useOee } from './use-oee';
 import type { OeeResult } from './use-oee';
 
@@ -50,7 +51,10 @@ export function Dashboard() {
   // Loaded separately from the machines: if the OEE fails, the live data still works.
   const oee = useOee(period);
 
-  const machines = state.kind === 'ready' ? state.machines : [];
+  const isReady = state.kind === 'ready';
+  const machines = isReady ? state.machines : [];
+  // Only the hall gets the placeholders. Everything that counts or adds up uses `machines`.
+  const hallMachines = isReady ? machines : WAITING_MACHINES;
   // Without a choice (or if the chosen machine no longer exists): the first machine
   const selected = machines.find((machine) => machine.id === selectedId) ?? machines[0];
 
@@ -68,20 +72,20 @@ export function Dashboard() {
       {/* --focus-ring: yellow is easy to see on the dark hall colour */}
       <header className="bg-hall text-on-hall [--focus-ring:var(--color-on-hall-warn)]">
         <div className="mx-auto max-w-[1360px] px-4 min-[601px]:px-6">
-          <DashboardHeader connection={state.kind === 'error' ? null : connection} />
+          <DashboardHeader connection={getShownConnection(state.kind, connection)} />
           <ProductionSummary
             headline={getPageHeadline(state, isCurrent)}
             partsPerMinute={isCurrent ? getTotalSpeed(machines) : null}
             openAlarmCount={alarms.loaded ? alarms.lists.open.length : null}
           />
         </div>
-        {selected && (
+        {hallMachines.length > 0 && (
           <FactoryHall
-            machines={machines}
+            machines={hallMachines}
             hotMachineIds={hotMachineIds}
             isCurrent={isCurrent}
-            selectedId={selected.id}
-            onSelect={setSelectedId}
+            selectedId={selected?.id}
+            onSelect={isReady ? setSelectedId : undefined}
           />
         )}
       </header>

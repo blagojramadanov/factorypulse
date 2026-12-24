@@ -1,11 +1,11 @@
+import type { ConnectionState } from '@/lib/load-state';
 import { ConnectionStatus } from '../connection-status';
-import type { ConnectionState } from '../connection-status';
 import { Clock } from './clock';
 
 const PULSE_LINE = 'M2 14h8l4-10 7 19 5-13 2 4h8';
 
 interface DashboardHeaderProps {
-  connection: ConnectionState | null; // null = show no status, because the page shows an error
+  connection: ConnectionState | null; // null = show no status (see getShownConnection)
 }
 
 // Top line of the page: logo, connection status and clock

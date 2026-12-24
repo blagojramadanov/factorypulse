@@ -1,4 +1,4 @@
-import type { LoadState } from '../use-live-data';
+import type { LoadState } from '@/lib/load-state';
 
 interface LoadMessageProps {
   state: LoadState;
@@ -16,9 +16,8 @@ export function LoadMessage({ state, onRetry }: LoadMessageProps) {
       return (
         // role="status": screen readers read the message aloud; no alarm tone, it is not an error.
         <p role="status" className="max-w-[70ch] rounded-xl bg-soft p-5">
-          Das Backend antwortet noch nicht. In der Live-Version läuft es auf einem kostenlosen
-          Server, der nach 15 Minuten ohne Besucher schläft. Das Aufwachen dauert etwa eine Minute.
-          Die Daten erscheinen danach von selbst.
+          Der kostenlose Server wacht gerade auf. Das dauert etwa eine Minute. Danach geht es hier
+          von selbst weiter.
         </p>
       );
 

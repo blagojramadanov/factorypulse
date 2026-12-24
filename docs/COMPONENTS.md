@@ -32,7 +32,7 @@ page.tsx (Server, nur Rahmen)
 | Komponente | Props | Aufgabe |
 |---|---|---|
 | `Dashboard` | – | Holt Daten aus den Hooks, wählt den Seitenzustand, merkt sich gewählte Maschine und Zeitraum |
-| `DashboardHeader` | `connection` (`null` = nicht anzeigen, bei Fehlern) | Logo, Verbindungsstatus und Uhr |
+| `DashboardHeader` | `connection` (`null` = nicht anzeigen, siehe `getShownConnection`) | Logo, Verbindungsstatus und Uhr |
 | `ConnectionStatus` | `state` | Punkt + Text zum Zustand der Live-Verbindung |
 | `Clock` | – | Uhrzeit, jede Sekunde neu. Eigene Komponente, damit nur sie neu gezeichnet wird |
 | `ProductionSummary` | `headline`, `partsPerMinute`, `openAlarmCount` | Schlagzeile, Teile pro Minute, offene Alarme (`null` = „–“) |
@@ -46,7 +46,7 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation` |
+| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation`. Ohne `onSelect` (Halle wartet noch auf Daten) ist nichts wählbar |
 | `HallBackground` | `machineCount` | Dachträger, Lampen, Boden mit gelber Linie |
 | `MachineDrawing` | `machine`, `position`, `isHot`, `isCurrent`, `registerDraw`, `onSelect` | Wählt zur Maschinen-ID die passende Zeichnung, stellt sie an ihren Platz und setzt die CSS-Klassen für den Zustand |
 | `machines/CncMill` … `Packager` | `machineId`, `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
@@ -113,7 +113,9 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 
 | Datei | Inhalt |
 |---|---|
-| `hall.ts` | Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
+| `load-state.ts` | Zustand der Seite beim Laden: `LoadState`, Wechsel zu „Backend startet …“, welcher Verbindungsstatus im Kopf steht |
+| `wake-up.ts` | Zeiten für das Aufwachen des Backends (3 s, 5 s, 2 min) und die Regel, wie lange gewartet wird |
+| `hall.ts` | Platzhalter für die wartende Halle, Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
 | `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
 | `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
 
@@ -122,4 +124,4 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 - Allgemeine Bausteine in `components/ui/`: `Badge`, `Button`, `Card`, `Notice`, `MessageBox`,
   `ValueRow` (siehe [AUDIT.md](AUDIT.md), I12 bis I16).
 - Vorhandene Hooks nach `hooks/` und Typen nach `types/` verschieben (I3, I10).
-- `loadMachines()` und `withLoadResult()` aus `useLiveData` nach `lib/` herauslösen.
+- `loadMachines()` aus `useLiveData` nach `lib/` herauslösen (`withLoadResult()` liegt schon dort).

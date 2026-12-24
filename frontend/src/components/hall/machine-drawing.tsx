@@ -24,7 +24,7 @@ interface MachineDrawingProps {
   isHot: boolean; // has an alarm that is not cleared yet
   isCurrent: boolean; // the live values are up to date
   registerDraw: RegisterDraw;
-  onSelect: (machineId: string) => void;
+  onSelect?: (machineId: string) => void; // missing = cannot be selected
 }
 
 // Puts the right drawing in its place and gives it the CSS classes for its state.
@@ -42,9 +42,9 @@ export function MachineDrawing({
   return (
     // The click is an extra for the mouse. With the keyboard, the plate below does the same.
     <g
-      className={`cursor-pointer ${getDrawingClass(machine.live, isHot, isCurrent)}`}
+      className={`${onSelect ? 'cursor-pointer' : ''} ${getDrawingClass(machine.live, isHot, isCurrent)}`}
       transform={`translate(${position * MACHINE_WIDTH})`}
-      onClick={() => onSelect(machine.id)}
+      onClick={() => onSelect?.(machine.id)}
     >
       <Drawing machineId={machine.id} registerDraw={registerDraw} />
     </g>
