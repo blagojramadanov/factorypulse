@@ -17,7 +17,7 @@ page.tsx (Server, nur Rahmen)
     │   ├── HallBackground
     │   ├── MachineDrawing → CncMill | Lathe | InjectionMolder | AssemblyRobot | Packager | UnknownMachine
     │   │                    └── SignalTower, Smoke
-    │   ├── ConveyorBelt
+    │   ├── ConveyorBelt → BeltSection → BeltItem, BeltGate
     │   └── MachinePlate
     ├── MachineDetail → PeriodSelect
     │   ├── MachineCloseUp
@@ -55,7 +55,10 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | `machines/draw-chips.ts` | – | Bewegt die Späne von Fräse und Drehmaschine (Funktion, keine Komponente) |
 | `SignalTower` | `x`, `y` | Signalsäule mit rotem, gelbem und grünem Licht |
 | `Smoke` | `x?`, `y?` | Rauch über einer zu heißen Maschine |
-| `ConveyorBelt` | `machineCount`, `registerDraw` | Förderband mit Werkstücken und Toren |
+| `ConveyorBelt` | `machines`, `hotMachineIds`, `isCurrent`, `registerDraw` | Förderband: Rollen, ein Abschnitt (`BeltSection`) und ein Tor (`BeltGate`) pro Maschine |
+| `BeltSection` | `machineId`, `index`, `registerDraw` | Ein Abschnitt mit Werkstücken, bewegt sich so schnell, wie seine Maschine arbeitet |
+| `BeltItem` | `stage` | Werkstück, sieht nach jeder Maschine anders aus |
+| `BeltGate` | – | Tor vor einer Maschine mit drei kleinen Lampen für den Zustand |
 | `MachinePlate` | `machine`, `isHot`, `isCurrent`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
 
 ## Gewählte Maschine (`components/machine-detail/`)
@@ -101,7 +104,8 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 ### So arbeitet `useMachineAnimation`
 
 1. Jede Zeichnung meldet beim Start mit `registerDraw` eine Funktion an, die ein Bild zeichnet.
-2. Die Schleife merkt sich pro Maschine einen Fortschritt von 0 bis 1 und eine weiche
+   Eine Maschine kann mehrere Zeichnungen antreiben: sich selbst und ihren Abschnitt vom Förderband.
+2. Die Schleife merkt sich pro Zeichnung einen Fortschritt von 0 bis 1 und eine weiche
    Geschwindigkeit. Neue Live-Daten ändern nur die Zielgeschwindigkeit.
 3. In jedem Bild ruft sie die angemeldeten Funktionen auf. Diese ändern die SVG-Elemente direkt
    über Refs, ohne `setState`. Sonst würde React 60-mal pro Sekunde neu rendern.
