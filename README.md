@@ -19,17 +19,20 @@ FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simuli
 - [x] Temperaturalarme mit Quittierung und Eskalation nach jeweils zwei Minuten
 - [x] OEE-Berechnung pro Maschine
 - [x] Dashboard mit Maschinenkarten, OEE, Verlaufsdiagrammen und Alarmliste
+- [x] Animierte Produktionshalle, die sich nach den Live-Daten bewegt
+- [ ] Redesign der übrigen Bereiche (gewählte Maschine, Diagramme, Alarme)
 - [x] Veröffentlichung (Deployment) mit Live-Link: <https://factorypulse.blagojramadanov.dev>
 - [ ] Optional: KI-gestützter Schichtbericht
 
 ## Dashboard
 
+- **Produktionshalle:** Fünf gezeichnete Maschinen und ein Förderband bewegen sich so schnell, wie die Maschinen gerade arbeiten. Bei Leerlauf und Störung bremsen sie ab, Signallampen und Rauch zeigen den Zustand. Ist im Gerät „weniger Bewegung“ eingestellt, bleibt das Bild stehen.
 - **Live-Werte:** Status, Temperatur und Geschwindigkeit jeder Maschine werden jede Sekunde aktualisiert, ohne die Seite neu zu laden.
 - **Verbindungsstatus:** Oben steht, ob die Live-Verbindung besteht. Nach einem Abbruch verbindet sich das Dashboard selbst neu und lädt den aktuellen Stand nach. Ist der Tab länger als eine Minute im Hintergrund, pausiert die Live-Verbindung und spart so Datenvolumen.
-- **Aufwachen des Backends:** Die Live-Version läuft kostenlos und kann schlafen. Antwortet das Backend nicht, zeigt das Dashboard bis zu zwei Minuten „Backend startet …“ und lädt danach von selbst weiter, statt sofort einen Fehler zu melden.
+- **Aufwachen des Backends:** Die Live-Version läuft kostenlos und kann schlafen. Antwortet das Backend nicht, zeigt das Dashboard nach drei Sekunden „Backend startet …“ und eine stehende Halle ohne Werte. Es versucht es bis zu zwei Minuten lang von selbst weiter, statt sofort einen Fehler zu melden.
 - **OEE:** Jede Karte zeigt OEE, Verfügbarkeit, Leistung und Qualität für die letzte Stunde, die letzten 8 oder 24 Stunden. Die Datenbasis zeigt, wie viele Minuten Daten dahinterstehen.
 - **Verlauf:** Zwei Diagramme für eine wählbare Maschine: Temperatur mit Alarmgrenze und Geschwindigkeit mit Idealrate, pro Minute. Fehlen Daten, bricht die Linie ab, statt die Lücke zu überbrücken. Alle Werte gibt es auch als Tabelle.
-- **Alarme:** Offene Alarme stehen ganz oben, mit Eskalationsstufe, nächstem Eskalationszeitpunkt und Verlauf. Sie lassen sich direkt quittieren. Die betroffene Maschinenkarte ist rot markiert. Geschlossene Alarme sind unten einsehbar.
+- **Alarme:** Offene Alarme stehen direkt unter der Halle, mit Eskalationsstufe, nächstem Eskalationszeitpunkt und Verlauf. Sie lassen sich direkt quittieren. Die betroffene Maschinenkarte ist rot markiert. Geschlossene Alarme sind unten einsehbar.
 - **Barrierearm:** Status wird immer als Text und Farbe angezeigt. Die Diagrammfarben sind auf Farbenblindheit geprüft.
 
 ## Architektur
@@ -200,7 +203,7 @@ Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen M
 ### Alarm-Demo
 
 1. In `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-01` eintragen und den Simulator neu starten.
-2. Nach etwa 30 Sekunden erscheint der Alarm oben im Dashboard (und unter <http://localhost:3001/api/alarms>). Ohne Quittierung eskaliert er alle zwei Minuten.
+2. Nach etwa 30 Sekunden erscheint der Alarm im Dashboard unter der Halle (und unter <http://localhost:3001/api/alarms>). Ohne Quittierung eskaliert er alle zwei Minuten.
 3. Mit „Quittieren“ endet die Eskalation. Geschlossen wird der Alarm erst, wenn die Maschine wieder abgekühlt ist: Eintrag entfernen und den Simulator neu starten.
 
 ### Veröffentlichung
@@ -217,7 +220,7 @@ Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgeb
 |---|---|---|
 | `simulator/` | `npm run typecheck` | TypeScript-Typen |
 | `backend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Einstellungen, Minutenwerte, Live-Daten, Maschinen und Verlauf, Alarmregeln und Transaktionen, OEE-Formel |
-| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe und Fehlerarten, Warten auf ein startendes Backend, Zusammenführen von Live-Daten und Alarmen, Diagrammdaten |
+| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe und Fehlerarten, Warten auf ein startendes Backend, Zusammenführen von Live-Daten und Alarmen, Diagrammdaten, Regeln und Bewegung der Produktionshalle |
 
 Die Tests prüfen die Logik, nicht die Oberfläche. Die Abfragen für Alarme und OEE wurden zusätzlich einmalig mit dem echten Schema in PGlite (lokales PostgreSQL) geprüft. **Nicht** automatisch geprüft sind die Darstellung im Browser und zwei Transaktionen, die gleichzeitig denselben Alarm sperren wollen. Den Ablauf mit echten Daten beschreibt die Checkliste [docs/gesamttest.md](docs/gesamttest.md).
 

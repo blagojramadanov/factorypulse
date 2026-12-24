@@ -130,6 +130,12 @@
 .paint-yellow {
   fill: #ffc83d;
 }
+.paint-orange {
+  fill: #ff7d22;
+}
+.paint-orange-dark {
+  fill: #d95f0c;
+}
 
 /* State of a machine. getDrawingClass() sets the classes, and each class only changes
    variables: lamp colours, light colour, light of the lamp and light inside. */

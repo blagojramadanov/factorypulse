@@ -12,7 +12,7 @@ Vorbereitung: `.env`-Dateien wie in der README beschrieben, `OVERHEAT_MACHINE` i
 |---|---|---|
 | [ ] | Backend starten (`npm run start:dev`) | <http://localhost:3001/api/health> zeigt `{"status":"ok","database":"connected"}` |
 | [ ] | Dashboard starten (`npm run dev`), <http://localhost:3000> öffnen, **noch ohne Simulator** | „Live verbunden“ (grün), fünf Karten mit „Keine Daten“ bzw. alten Werten, keine Fehlermeldung |
-| [ ] | Simulator starten (`npm start`) | Karten zeigen nach wenigen Sekunden Live-Werte, die sich jede Sekunde ändern |
+| [ ] | Simulator starten (`npm start`) | Karten zeigen nach wenigen Sekunden Live-Werte, die sich jede Sekunde ändern. Maschinen und Förderband in der Halle bewegen sich (außer bei „weniger Bewegung“ im Gerät) |
 
 ## 2. Kennzahlen und Verlauf
 
@@ -28,7 +28,7 @@ Vorbereitung: `.env`-Dateien wie in der README beschrieben, `OVERHEAT_MACHINE` i
 
 | | Schritt | Erwartetes Ergebnis |
 |---|---|---|
-| [ ] | `OVERHEAT_MACHINE=M-01` eintragen, Simulator neu starten | Nach ca. 30 s: Alarm oben, „Nicht quittiert“, „Zu heiß“, Stufe 1; Karte M-01 rot mit „Alarm aktiv“ |
+| [ ] | `OVERHEAT_MACHINE=M-01` eintragen, Simulator neu starten | Nach ca. 30 s: Alarm unter der Halle, „Nicht quittiert“, „Zu heiß“, Stufe 1; Karte M-01 rot mit „Alarm aktiv“ |
 | [ ] | 2 Minuten warten, **ohne** Neuladen | Stufe 2 – Schichtleiter, Verlauf enthält „Eskaliert“ |
 | [ ] | **Backend neu starten**, während der Alarm offen ist | Dashboard: kurz rot, dann grün; Alarm ist weiter da; Eskalation läuft zum gespeicherten Zeitpunkt weiter (Stufe 3) |
 | [ ] | „Quittieren“ klicken | „Quittiert – wartet auf Abkühlung.“, keine weitere Stufe |
@@ -43,7 +43,7 @@ Vorbereitung: `.env`-Dateien wie in der README beschrieben, `OVERHEAT_MACHINE` i
 | [ ] | Backend wieder starten | Nach einigen Sekunden grün, Daten und Alarme werden neu geladen |
 | [ ] | Simulator für 3–4 Minuten stoppen, dann wieder starten | Im Diagramm entsteht nach 1–2 Minuten eine Lücke (Linie bricht ab), „Aktualisiert“ auf den Karten bleibt stehen |
 | [ ] | Backend unter Windows mit `Strg + C` beenden | In Supabase (`machine_metrics`) gibt es für jede Maschine eine letzte Zeile mit weniger als 60 Sekunden: die laufende Minute wurde beim Herunterfahren gespeichert |
-| [ ] | Backend stoppen, Dashboard neu laden | Gelber Kasten „Backend startet …“; Backend innerhalb von 2 Minuten starten → Daten erscheinen von selbst. Bleibt es länger aus: roter Fehler mit „Erneut versuchen“ |
+| [ ] | Backend stoppen, Dashboard neu laden | „Backend startet …“ nach höchstens 3 Sekunden, leere Halle ohne Lampen, im Kopf „Verbinde …“; Backend innerhalb von 2 Minuten starten → Daten erscheinen von selbst. Bleibt es länger aus: roter Fehler mit „Erneut versuchen“ und „Keine Live-Verbindung“ im Kopf |
 | [ ] | Dashboard-Tab über eine Minute in den Hintergrund legen, dann zurückkehren | Kurz „Verbinde …“, dann „Live verbunden“; Werte und Alarme sind aktuell |
 
 ## Notizen

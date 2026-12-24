@@ -23,8 +23,7 @@ export function OpenAlarms({ alarms, machineNames, now, onAcknowledge }: OpenAla
 
       {alarms.failed && (
         <p className="text-sm text-warn">
-          Die Alarme konnten nicht geladen werden. Nach dem nächsten Verbinden wird es erneut
-          versucht.
+          Die Alarme konnten nicht geladen werden. In wenigen Sekunden wird es erneut versucht.
         </p>
       )}
 

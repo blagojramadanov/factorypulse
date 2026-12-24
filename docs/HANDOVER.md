@@ -377,7 +377,8 @@ Ports: Backend 3001, Frontend 3000.
 - **GitHub Actions als Pinger verworfen:** Nutzungsbedingungen verbieten Nutzung „unrelated to the
   production, testing, deployment, or publication of the software project“. UptimeRobot statt
   cron-job.org, weil cron-job.org nach 30 s abbricht (Aufwachen dauert länger) und UptimeRobot
-  „any use“ ohne Karte erlaubt.
+  „any use“ ohne Karte erlaubt. **Geändert am 2026-12-24:** Actions läuft auf Wunsch von Blagoj
+  zusätzlich als zweiter Wecker (`.github/workflows/keep-alive.yml`), siehe [DECISIONS.md](DECISIONS.md).
 - `deploy/render-start.mjs`: startet Backend und Simulator als eigene Prozesse, Simulator an
   `127.0.0.1:$PORT` (Key bleibt auf dem Server). Stoppt einer → beide stoppen, Exit 1 → Render
   startet neu. SIGTERM wird genau einmal weitergegeben (`detached` unter Linux, eigene
@@ -431,6 +432,9 @@ Ports: Backend 3001, Frontend 3000.
   Offen: Gesamttest live, README-Screenshots, optional Step 10.
 - [ ] **Refactoring (ab 2026-12-20, Branch `refactor-types-components`):** Audit
   ([AUDIT.md](AUDIT.md)), Planungsdokumente in `docs/`, `AGENTS.md`, danach Typen und Komponenten.
+- [ ] **Redesign (ab 2026-12-23, Branch `feat/redesign`):** Schritte 1 bis 4 aus
+  [design/REDESIGN.md](design/REDESIGN.md) sind fertig (Farben, Kopf, Halle mit fünf Maschinen und
+  Förderband). Offen: Schritte 5 bis 7.
 
 Hinweis (Windows): Wenn bei `npm test` alle Testdateien mit `reading 'config'` abbrechen, wurde der
 Ordner mit kleinem `c:` geöffnet. Dann zuerst `cd C:\…\factorypulse\backend` (großes `C:`) ausführen.

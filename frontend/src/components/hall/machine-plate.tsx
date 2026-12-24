@@ -15,7 +15,7 @@ interface MachinePlateProps {
   isHot: boolean; // has an alarm that is not cleared yet
   isCurrent: boolean; // the live values are up to date
   isSelected: boolean;
-  onSelect: (machineId: string) => void;
+  onSelect?: (machineId: string) => void; // missing = cannot be selected
 }
 
 // Name plate below a machine. It is a real button, so it also works with the keyboard.
@@ -33,13 +33,14 @@ export function MachinePlate({
   return (
     <button
       type="button"
+      disabled={!onSelect} // a disabled button gets no click and no keyboard focus
       // aria-pressed tells screen readers which machine is selected.
       aria-pressed={isSelected}
-      onClick={() => onSelect(machine.id)}
+      onClick={() => onSelect?.(machine.id)}
       // The focus ring is inside the button, because the scroll area would cut it off outside.
       // The selected plate has the page colour, so it needs the ring colour of the page.
-      className={`flex cursor-pointer flex-col gap-0.5 px-4.5 pt-3.5 pb-4.5 text-left transition-[color,background-color] -outline-offset-4 ${
-        isSelected ? 'bg-bg text-ink [--focus-ring:var(--ink)]' : 'hover:bg-white/10'
+      className={`flex flex-col gap-0.5 px-4.5 pt-3.5 pb-4.5 text-left transition-[color,background-color] -outline-offset-4 enabled:cursor-pointer ${
+        isSelected ? 'bg-bg text-ink [--focus-ring:var(--ink)]' : 'enabled:hover:bg-white/10'
       }`}
     >
       <span className="font-heading text-lg leading-tight font-semibold">{machine.name}</span>

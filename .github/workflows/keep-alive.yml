@@ -1,0 +1,28 @@
+# Checks every 5 minutes that the live backend answers. The free Render service sleeps after
+# 15 minutes without requests, so this also keeps it awake (see deploy/README.md).
+name: Keep backend alive
+
+on:
+  schedule:
+    # Minute 3, 8, 13, ... 58 (UTC). Not at the full hour, because GitHub is busiest then.
+    - cron: '3-58/5 * * * *'
+  workflow_dispatch: # button "Run workflow" on GitHub
+
+permissions: {} # the job needs no access to the repository
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Request /api/health
+        env:
+          HEALTH_URL: https://api.factorypulse.blagojramadanov.dev/api/health
+        # Waking up takes about one minute. Each try may take 30 s, and the last one starts
+        # after 90 s at the latest, so the check ends after 2 minutes.
+        run: |
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --max-time 30 --retry 20 --retry-delay 5 --retry-max-time 90 --retry-all-errors \
+            "$HEALTH_URL") || true
+          echo "HTTP status: $status"
+          test "$status" = "200"

@@ -53,7 +53,8 @@ Drei Teilprojekte in einem Repository, jedes mit eigener `package.json`:
 1. Beim Start lädt der Browser per REST: `GET /api/machines`, `GET /api/alarms`, `GET /api/oee`,
    `GET /api/machines/:id/metrics`.
 2. Danach kommen Änderungen über Socket.IO. Nach jedem (Neu-)Verbinden lädt das Dashboard
-   Maschinen und Alarme neu, weil Events in der Zwischenzeit verloren gehen.
+   Maschinen und Alarme neu, weil Events in der Zwischenzeit verloren gehen. Schlägt nur das Laden
+   der Alarme fehl, wird es nach 5 Sekunden erneut versucht.
 3. OEE und Verlauf werden einmal pro Minute neu geladen (neue Minutenwerte gibt es nur einmal pro Minute).
 4. Bei widersprüchlichen Daten gewinnt der **neuere** Wert: bei Maschinen nach `updatedAt`, bei
    Alarmen die Version mit mehr Events.
@@ -79,7 +80,7 @@ Die Datentypen dazu stehen in [TYPES.md](TYPES.md).
 ```text
 Browser ──HTTPS──► Vercel (Dashboard)
    └──HTTPS/WSS──► Render Free: ein Dienst mit Backend + Simulator ──► Supabase Free
-UptimeRobot ── alle 5 min /api/health (hält den Dienst wach)
+UptimeRobot und GitHub Actions ── alle 5 min /api/health (halten den Dienst wach)
 ```
 
 Backend und Simulator laufen in **einem** Render-Dienst (`deploy/render-start.mjs`). Der Simulator

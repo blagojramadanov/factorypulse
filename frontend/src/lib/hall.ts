@@ -8,6 +8,21 @@ import type { LiveState, MachineWithState } from './types';
 // Width of one machine in the SVG of the hall
 export const MACHINE_WIDTH = 320;
 
+// The hall that is shown until the first data arrives. Hard-coded, because only the backend
+// knows the real machines, and it does not answer yet. Five places match the seed data, so
+// the page does not jump when the real list replaces this one.
+const WAITING_MACHINE_IDS = ['M-01', 'M-02', 'M-03', 'M-04', 'M-05'];
+
+// live = null: the drawings stand still without a lamp, and the plates say "Keine Daten".
+// Ideal rate and limit are unknown. 0 is never shown, because there is no live value.
+export const WAITING_MACHINES: MachineWithState[] = WAITING_MACHINE_IDS.map((id) => ({
+  id,
+  name: id,
+  idealRatePerMin: 0,
+  maxTemperature: 0,
+  live: null,
+}));
+
 const NO_CURRENT_DATA = 'Keine aktuellen Daten';
 
 const NUMBER_WORDS = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht'];

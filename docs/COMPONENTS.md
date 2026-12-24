@@ -12,13 +12,13 @@ page.tsx (Server, nur Rahmen)
 └── Dashboard ('use client')
     ├── DashboardHeader → ConnectionStatus, Clock
     ├── ProductionSummary (Schlagzeile, Teile pro Minute, offene Alarme)
-    ├── LoadMessage (nur solange es keine Maschinen zu zeigen gibt)
-    ├── FactoryHall
+    ├── FactoryHall (vor den ersten Daten mit fünf Platzhaltern)
     │   ├── HallBackground
     │   ├── MachineDrawing → CncMill | Lathe | InjectionMolder | AssemblyRobot | Packager | UnknownMachine
     │   │                    └── SignalTower, Smoke
-    │   ├── ConveyorBelt
+    │   ├── ConveyorBelt → BeltSection → BeltItem, BeltGate
     │   └── MachinePlate
+    ├── LoadMessage (nur solange es keine Daten zu zeigen gibt)
     ├── MachineDetail → PeriodSelect
     │   ├── MachineCloseUp
     │   ├── OeeSection
@@ -32,11 +32,11 @@ page.tsx (Server, nur Rahmen)
 | Komponente | Props | Aufgabe |
 |---|---|---|
 | `Dashboard` | – | Holt Daten aus den Hooks, wählt den Seitenzustand, merkt sich gewählte Maschine und Zeitraum |
-| `DashboardHeader` | `connection` (`null` = nicht anzeigen, bei Fehlern) | Logo, Verbindungsstatus und Uhr |
+| `DashboardHeader` | `connection` (`null` = nicht anzeigen, siehe `getShownConnection`) | Logo, Verbindungsstatus und Uhr |
 | `ConnectionStatus` | `state` | Punkt + Text zum Zustand der Live-Verbindung |
 | `Clock` | – | Uhrzeit, jede Sekunde neu. Eigene Komponente, damit nur sie neu gezeichnet wird |
 | `ProductionSummary` | `headline`, `partsPerMinute`, `openAlarmCount` | Schlagzeile, Teile pro Minute, offene Alarme (`null` = „–“) |
-| `LoadMessage` | `state`, `onRetry` | Erklärung unter der Schlagzeile: Backend startet, Fehler mit „Erneut versuchen“, keine Maschinen |
+| `LoadMessage` | `state`, `onRetry` | Erklärung unter der Halle: Backend startet, Fehler mit „Erneut versuchen“, keine Maschinen |
 | `PeriodSelect` | `value`, `onChange` | Umschalter 1 h / 8 h / 24 h (`aria-pressed`) |
 
 `Dashboard`, `ConnectionStatus` und `PeriodSelect` liegen noch direkt in `components/`. Verschoben
@@ -46,7 +46,7 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation` |
+| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation`. Ohne `onSelect` (Halle wartet noch auf Daten) ist nichts wählbar |
 | `HallBackground` | `machineCount` | Dachträger, Lampen, Boden mit gelber Linie |
 | `MachineDrawing` | `machine`, `position`, `isHot`, `isCurrent`, `registerDraw`, `onSelect` | Wählt zur Maschinen-ID die passende Zeichnung, stellt sie an ihren Platz und setzt die CSS-Klassen für den Zustand |
 | `machines/CncMill` … `Packager` | `machineId`, `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
@@ -55,7 +55,10 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | `machines/draw-chips.ts` | – | Bewegt die Späne von Fräse und Drehmaschine (Funktion, keine Komponente) |
 | `SignalTower` | `x`, `y` | Signalsäule mit rotem, gelbem und grünem Licht |
 | `Smoke` | `x?`, `y?` | Rauch über einer zu heißen Maschine |
-| `ConveyorBelt` | `machineCount`, `registerDraw` | Förderband mit Werkstücken und Toren |
+| `ConveyorBelt` | `machines`, `hotMachineIds`, `isCurrent`, `registerDraw` | Förderband: Rollen, ein Abschnitt (`BeltSection`) und ein Tor (`BeltGate`) pro Maschine |
+| `BeltSection` | `machineId`, `index`, `registerDraw` | Ein Abschnitt mit Werkstücken, bewegt sich so schnell, wie seine Maschine arbeitet |
+| `BeltItem` | `stage` | Werkstück, sieht nach jeder Maschine anders aus |
+| `BeltGate` | – | Tor vor einer Maschine mit drei kleinen Lampen für den Zustand |
 | `MachinePlate` | `machine`, `isHot`, `isCurrent`, `isSelected`, `onSelect` | Schild als Button: Name, Status, Temperatur, Balken bis zur Grenze |
 
 ## Gewählte Maschine (`components/machine-detail/`)
@@ -92,7 +95,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 
 | Hook | Rückgabe | Aufgabe |
 |---|---|---|
-| `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, Pause im Hintergrund-Tab |
+| `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, neuer Versuch für die Alarme nach 5 s, Pause im Hintergrund-Tab |
 | `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
 | `useIsCurrent(newestUpdate)` (neu, in `hooks/`) | `boolean` | `false`, wenn 10 s lang keine neuen Werte kamen, zum Beispiel weil nur der Simulator steht |
@@ -101,7 +104,8 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 ### So arbeitet `useMachineAnimation`
 
 1. Jede Zeichnung meldet beim Start mit `registerDraw` eine Funktion an, die ein Bild zeichnet.
-2. Die Schleife merkt sich pro Maschine einen Fortschritt von 0 bis 1 und eine weiche
+   Eine Maschine kann mehrere Zeichnungen antreiben: sich selbst und ihren Abschnitt vom Förderband.
+2. Die Schleife merkt sich pro Zeichnung einen Fortschritt von 0 bis 1 und eine weiche
    Geschwindigkeit. Neue Live-Daten ändern nur die Zielgeschwindigkeit.
 3. In jedem Bild ruft sie die angemeldeten Funktionen auf. Diese ändern die SVG-Elemente direkt
    über Refs, ohne `setState`. Sonst würde React 60-mal pro Sekunde neu rendern.
@@ -113,8 +117,11 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 
 | Datei | Inhalt |
 |---|---|
-| `hall.ts` | Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
-| `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
+| `load-state.ts` | Zustand der Seite beim Laden: `LoadState`, Wechsel zu „Backend startet …“, welcher Verbindungsstatus im Kopf steht |
+| `wake-up.ts` | Zeiten für das Aufwachen des Backends (3 s, 5 s, 2 min) und die Regel, wie lange gewartet wird |
+| `retry-timer.ts` | Timer für „später erneut versuchen“, der immer nur einmal wartet |
+| `hall.ts` | Platzhalter für die wartende Halle, Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
+| `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt, Ablauf des Montageroboters (Arm, Greifer, sichtbare Kappen) |
 | `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
 
 ## Restliches Refactoring (nicht Teil des Redesigns)
@@ -122,4 +129,4 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 - Allgemeine Bausteine in `components/ui/`: `Badge`, `Button`, `Card`, `Notice`, `MessageBox`,
   `ValueRow` (siehe [AUDIT.md](AUDIT.md), I12 bis I16).
 - Vorhandene Hooks nach `hooks/` und Typen nach `types/` verschieben (I3, I10).
-- `loadMachines()` und `withLoadResult()` aus `useLiveData` nach `lib/` herauslösen.
+- `loadMachines()` aus `useLiveData` nach `lib/` herauslösen (`withLoadResult()` liegt schon dort).

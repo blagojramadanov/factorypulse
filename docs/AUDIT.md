@@ -34,10 +34,11 @@ Oberfläche) und **Grenzen des Hostings**, nicht kaputtes Verhalten. Jeder Punkt
 
 ### Logik
 
-- [ ] **I1 – Alarme werden nach einem Fehler nicht neu geladen, solange die Verbindung steht.**
+- [x] **I1 – Alarme werden nach einem Fehler nicht neu geladen, solange die Verbindung steht.**
   `use-live-data.ts`: Schlägt `GET /api/alarms` fehl, aber Socket.IO bleibt verbunden, wird erst
   beim nächsten Neuverbinden neu geladen, was vielleicht nie passiert. Alarme von vorher und die
-  roten Kartenränder fehlen dann. → Nach einigen Sekunden erneut versuchen, wie bei der OEE.
+  roten Kartenränder fehlen dann. → Erledigt: Nach 5 Sekunden werden nur die Alarme erneut
+  geladen (`lib/retry-timer.ts`), nicht bei pausiertem Tab.
 - [ ] **I2 – Ungültiges JSON ergibt eine englische Fehlermeldung.**
   `api.ts` → `response.json()` kann einen `SyntaxError` werfen. Er wird nicht in `ApiError`
   verpackt: Das Dashboard zeigt dann eine englische technische Meldung und wartet nicht auf ein
@@ -131,7 +132,7 @@ Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
   `@nestjs/throttler` wäre eine neue Abhängigkeit.
 - [ ] **N14 – Keine Sicherheits-Header** (Backend `helmet`, Frontend CSP). Für eine Demo optional.
 - [ ] **N15 – `/api/health` fragt bei jedem Aufruf die Datenbank ab** und ist öffentlich. Für
-  UptimeRobot alle 5 min unkritisch.
+  UptimeRobot und GitHub Actions (je alle 5 min) unkritisch.
 
 ### Risiken beim Deployment
 

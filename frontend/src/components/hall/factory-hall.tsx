@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useMachineAnimation } from '@/hooks/use-machine-animation';
 import { MACHINE_WIDTH } from '@/lib/hall';
 import type { MachineWithState } from '@/lib/types';
+import { ConveyorBelt } from './conveyor-belt';
 import { HallBackground } from './hall-background';
 import { MachineDrawing } from './machine-drawing';
 import { MachinePlate } from './machine-plate';
@@ -11,7 +12,7 @@ interface FactoryHallProps {
   hotMachineIds: Set<string>;
   isCurrent: boolean; // the live values are up to date
   selectedId: string | undefined;
-  onSelect: (machineId: string) => void;
+  onSelect?: (machineId: string) => void; // missing = nothing can be selected yet
 }
 
 // The production hall: one SVG with all machines, and one plate below each machine.
@@ -49,6 +50,12 @@ export function FactoryHall({
               onSelect={onSelect}
             />
           ))}
+          <ConveyorBelt
+            machines={machines}
+            hotMachineIds={hotMachineIds}
+            isCurrent={isCurrent}
+            registerDraw={registerDraw}
+          />
         </svg>
 
         {/* The number of columns comes from the data, so Tailwind cannot know it in advance. */}

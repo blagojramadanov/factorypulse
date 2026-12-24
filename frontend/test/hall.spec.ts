@@ -7,6 +7,7 @@ import {
   getSpeedShare,
   getTemperatureShare,
   getTotalSpeed,
+  WAITING_MACHINES,
 } from '../src/lib/hall';
 import type { LiveState, MachineStatus, MachineWithState } from '../src/lib/types';
 
@@ -31,6 +32,17 @@ function line(...states: (LiveState | null)[]): MachineWithState[] {
 const running = live('running');
 const idle = live('idle');
 const error = live('error');
+
+describe('WAITING_MACHINES', () => {
+  it('stand still, have no lamp on and show no values', () => {
+    for (const machine of WAITING_MACHINES) {
+      expect(machine.live).toBeNull();
+      expect(getSpeedShare(machine, true)).toBe(0);
+      expect(getDrawingClass(machine.live, false, true)).toBe('machine');
+      expect(getMachineCondition(machine.live, false, true).label).toBe('Keine Daten');
+    }
+  });
+});
 
 describe('getHeadline', () => {
   it('says that all machines are running, with the real number', () => {
