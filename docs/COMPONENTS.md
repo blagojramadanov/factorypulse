@@ -115,6 +115,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 |---|---|
 | `load-state.ts` | Zustand der Seite beim Laden: `LoadState`, Wechsel zu „Backend startet …“, welcher Verbindungsstatus im Kopf steht |
 | `wake-up.ts` | Zeiten für das Aufwachen des Backends (3 s, 5 s, 2 min) und die Regel, wie lange gewartet wird |
+| `retry-timer.ts` | Timer für „später erneut versuchen“, der immer nur einmal wartet |
 | `hall.ts` | Platzhalter für die wartende Halle, Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
 | `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
 | `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
