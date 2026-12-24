@@ -117,7 +117,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | `wake-up.ts` | Zeiten für das Aufwachen des Backends (3 s, 5 s, 2 min) und die Regel, wie lange gewartet wird |
 | `retry-timer.ts` | Timer für „später erneut versuchen“, der immer nur einmal wartet |
 | `hall.ts` | Platzhalter für die wartende Halle, Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
-| `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt |
+| `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt, Ablauf des Montageroboters (Arm, Greifer, sichtbare Kappen) |
 | `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
 
 ## Restliches Refactoring (nicht Teil des Redesigns)

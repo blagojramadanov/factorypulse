@@ -2,9 +2,12 @@ import type { ComponentType } from 'react';
 import type { RegisterDraw } from '@/hooks/use-machine-animation';
 import { getDrawingClass, MACHINE_WIDTH } from '@/lib/hall';
 import type { MachineWithState } from '@/lib/types';
+import { AssemblyRobot } from './machines/assembly-robot';
 import { CncMill } from './machines/cnc-mill';
 import { InjectionMolder } from './machines/injection-molder';
 import { Lathe } from './machines/lathe';
+import { Packager } from './machines/packager';
+import { UnknownMachine } from './machines/unknown-machine';
 
 export interface DrawingProps {
   machineId: string;
@@ -16,6 +19,8 @@ const DRAWINGS: Partial<Record<string, ComponentType<DrawingProps>>> = {
   'M-01': CncMill,
   'M-02': Lathe,
   'M-03': InjectionMolder,
+  'M-04': AssemblyRobot,
+  'M-05': Packager,
 };
 
 interface MachineDrawingProps {
@@ -36,8 +41,7 @@ export function MachineDrawing({
   registerDraw,
   onSelect,
 }: MachineDrawingProps) {
-  const Drawing = DRAWINGS[machine.id];
-  if (!Drawing) return null; // the place in the hall stays empty
+  const Drawing = DRAWINGS[machine.id] ?? UnknownMachine;
 
   return (
     // The click is an extra for the mouse. With the keyboard, the plate below does the same.
