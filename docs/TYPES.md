@@ -70,6 +70,9 @@ Alarmregeln in `alarm-rules.ts`.
 
 ### `frontend/src/types/state.ts`
 
+Die Datei gibt es noch nicht. `LoadState`, `LoadResult` und `ConnectionState` liegen bis dahin in
+`frontend/src/lib/load-state.ts`, die anderen Typen neben ihrem Code.
+
 | Typ | Werte | Bedeutung |
 |---|---|---|
 | `LoadState` | `loading` \| `starting` \| `error` (+ `message`) \| `ready` (+ `machines`, `receivedAt`) | Zustand der Maschinendaten |

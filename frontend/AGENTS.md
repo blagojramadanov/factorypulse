@@ -21,15 +21,15 @@ start state, Socket.IO for live changes. The UI is German.
 ## Folder structure
 
 - `src/app/` – Next.js routes and layout. Server components that only render the frame.
-- `src/components/ui/` – generic building blocks without project knowledge (`Badge`, `Button`,
-  `Card`, `Notice`, `MessageBox`, `ValueRow`). Use them instead of repeating Tailwind classes.
-- `src/components/<feature>/` – `dashboard/`, `hall/`, `machine-detail/`, `alarms/`,
-  `charts/`.
-- `src/hooks/` – React hooks for loading data, timers and the live connection.
+- `src/components/<feature>/` – `dashboard/` (header, headline, messages) and `hall/` (production
+  hall, one file per machine in `hall/machines/`).
+- `src/components/` – the older parts: `Dashboard`, cards, charts, alarms and the hooks for loading
+  data. They move into feature folders and `hooks/` later (see docs/COMPONENTS.md).
+- `src/hooks/` – newer React hooks: animation of the hall, check for current data.
 - `src/lib/` – pure functions without React (API calls, formatting, merging live data, chart
   data). New logic goes here first, so it can be tested.
-- `src/types/` – `api.ts` (copy of the backend responses and Socket.IO events), `state.ts`
-  (loading and UI states), `charts.ts`.
+  Also `types.ts` (copy of the backend responses) and `load-state.ts` (states while loading).
+  Moving the types to `src/types/` is planned (docs/TYPES.md).
 - `test/` – Vitest tests for `src/lib/` only.
 
 ## Conventions

@@ -7,7 +7,7 @@ Browser ──HTTPS──► Vercel Hobby (Dashboard)
    │
    └──HTTPS/WSS──► Render Free: ein Dienst mit Backend + Simulator ──► Supabase Free (PostgreSQL, SSL)
                         ▲
-UptimeRobot ──alle 5 min /api/health (hält den Dienst wach)
+UptimeRobot + GitHub Actions ──alle 5 min /api/health (halten den Dienst wach)
 ```
 
 | Teil | Anbieter | Warum |
@@ -16,10 +16,11 @@ UptimeRobot ──alle 5 min /api/health (hält den Dienst wach)
 | Backend + Simulator | Render Free | Kostenlos, ohne Karte, WebSockets und eigene Domain mit HTTPS |
 | Datenbank | Supabase Free | Wie lokal |
 | Wachhalten | UptimeRobot Free | Kostenlos, ohne Karte, prüft nebenbei, ob die Seite erreichbar ist |
+| Wachhalten (zweiter Weg) | GitHub Actions | In öffentlichen Repositories kostenlos, liegt als Datei im Projekt |
 
 ## Grenzen des kostenlosen Plans (und wie FactoryPulse damit umgeht)
 
-- **Schlafen:** Render legt einen kostenlosen Dienst nach 15 Minuten ohne eingehende Anfragen schlafen. Das Aufwachen dauert etwa eine Minute. UptimeRobot ruft deshalb alle 5 Minuten `/api/health` auf. Fällt das einmal aus, zeigt das Dashboard „Backend startet …“ und lädt danach von selbst weiter. Während der Dienst schläft, läuft auch der Simulator nicht: Im Verlauf entsteht eine Lücke, die Diagramme zeigen sie ehrlich als Unterbrechung.
+- **Schlafen:** Render legt einen kostenlosen Dienst nach 15 Minuten ohne eingehende Anfragen schlafen. Das Aufwachen dauert etwa eine Minute. UptimeRobot und ein Workflow in GitHub Actions rufen deshalb alle 5 Minuten `/api/health` auf. Fällt beides aus, zeigt das Dashboard „Backend startet …“ und lädt danach von selbst weiter. Während der Dienst schläft, läuft auch der Simulator nicht: Im Verlauf entsteht eine Lücke, die Diagramme zeigen sie ehrlich als Unterbrechung.
 - **750 Stunden pro Monat:** Ein dauerhaft laufender Dienst braucht höchstens 744 Stunden (31 Tage). Deshalb laufen Backend und Simulator in **einem** Dienst ([render-start.mjs](render-start.mjs)), und im Render-Konto darf kein weiterer kostenloser Dienst dauerhaft laufen. Sind die Stunden aufgebraucht, hält Render alle kostenlosen Dienste bis zum Monatsende an.
 - **5 GB ausgehende Daten pro Monat:** Ohne hinterlegte Karte hält Render bei Überschreitung alle kostenlosen Dienste bis zum Monatsende an. Ein Dashboard-Tab bekommt jede Sekunde Live-Daten, das wären bei einem Tab, der rund um die Uhr offen ist, grob 1,7 GB im Monat. Deshalb pausiert das Dashboard die Live-Verbindung, wenn der Tab eine Minute im Hintergrund ist, und lädt beim Zurückkommen alles nach.
 - **Neustarts:** Render darf kostenlose Dienste jederzeit neu starten. Beim Herunterfahren bekommt das Backend `SIGTERM` und speichert die laufende Minute. Startet ein Prozess nicht oder stürzt ab, beendet `render-start.mjs` beide, und Render startet den Dienst neu.
@@ -79,10 +80,22 @@ Im [Supabase-Dashboard](https://supabase.com/dashboard) das Projekt öffnen. Ist
 
 `FRONTEND_URL` auf Render muss genau diese Adresse sein, sonst blockieren CORS und die Herkunftsprüfung das Dashboard.
 
-## 5. Wachhalten mit UptimeRobot
+## 5. Wachhalten
+
+### UptimeRobot
 
 1. Bei [UptimeRobot](https://uptimerobot.com) ein kostenloses Konto anlegen.
 2. **New Monitor:** Typ **HTTP(s)**, URL `https://api.factorypulse.blagojramadanov.dev/api/health`, Intervall **5 Minuten**, E-Mail-Benachrichtigung an.
+
+### GitHub Actions
+
+Der Workflow [keep-alive.yml](../.github/workflows/keep-alive.yml) fragt dieselbe Adresse alle 5 Minuten ab. Er wartet bis zu 2 Minuten auf das Aufwachen und schlägt fehl, wenn die Antwort nicht HTTP 200 ist. Er braucht keine Zugangsdaten. Von Hand starten: auf GitHub **Actions → Keep backend alive → Run workflow**.
+
+Allein reicht er nicht:
+
+- **Verspätung:** GitHub kann geplante Läufe verzögern oder ganz auslassen, wenn viel los ist. Dauert die Pause länger als 15 Minuten, schläft der Dienst trotzdem ein.
+- **Abschaltung:** In einem öffentlichen Repository schaltet GitHub geplante Workflows nach 60 Tagen ohne Aktivität ab. Dann unter **Actions → Keep backend alive** auf **Enable workflow** klicken.
+- **Nutzungsbedingungen:** Reines Wachhalten ist ein Grenzfall, siehe [docs/DECISIONS.md](../docs/DECISIONS.md).
 
 ## 6. Prüfen
 

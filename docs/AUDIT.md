@@ -132,7 +132,7 @@ Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
   `@nestjs/throttler` wäre eine neue Abhängigkeit.
 - [ ] **N14 – Keine Sicherheits-Header** (Backend `helmet`, Frontend CSP). Für eine Demo optional.
 - [ ] **N15 – `/api/health` fragt bei jedem Aufruf die Datenbank ab** und ist öffentlich. Für
-  UptimeRobot alle 5 min unkritisch.
+  UptimeRobot und GitHub Actions (je alle 5 min) unkritisch.
 
 ### Risiken beim Deployment
 

@@ -12,13 +12,13 @@ page.tsx (Server, nur Rahmen)
 └── Dashboard ('use client')
     ├── DashboardHeader → ConnectionStatus, Clock
     ├── ProductionSummary (Schlagzeile, Teile pro Minute, offene Alarme)
-    ├── LoadMessage (nur solange es keine Maschinen zu zeigen gibt)
-    ├── FactoryHall
+    ├── FactoryHall (vor den ersten Daten mit fünf Platzhaltern)
     │   ├── HallBackground
     │   ├── MachineDrawing → CncMill | Lathe | InjectionMolder | AssemblyRobot | Packager | UnknownMachine
     │   │                    └── SignalTower, Smoke
     │   ├── ConveyorBelt → BeltSection → BeltItem, BeltGate
     │   └── MachinePlate
+    ├── LoadMessage (nur solange es keine Daten zu zeigen gibt)
     ├── MachineDetail → PeriodSelect
     │   ├── MachineCloseUp
     │   ├── OeeSection
@@ -36,7 +36,7 @@ page.tsx (Server, nur Rahmen)
 | `ConnectionStatus` | `state` | Punkt + Text zum Zustand der Live-Verbindung |
 | `Clock` | – | Uhrzeit, jede Sekunde neu. Eigene Komponente, damit nur sie neu gezeichnet wird |
 | `ProductionSummary` | `headline`, `partsPerMinute`, `openAlarmCount` | Schlagzeile, Teile pro Minute, offene Alarme (`null` = „–“) |
-| `LoadMessage` | `state`, `onRetry` | Erklärung unter der Schlagzeile: Backend startet, Fehler mit „Erneut versuchen“, keine Maschinen |
+| `LoadMessage` | `state`, `onRetry` | Erklärung unter der Halle: Backend startet, Fehler mit „Erneut versuchen“, keine Maschinen |
 | `PeriodSelect` | `value`, `onChange` | Umschalter 1 h / 8 h / 24 h (`aria-pressed`) |
 
 `Dashboard`, `ConnectionStatus` und `PeriodSelect` liegen noch direkt in `components/`. Verschoben
@@ -95,7 +95,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 
 | Hook | Rückgabe | Aufgabe |
 |---|---|---|
-| `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, Pause im Hintergrund-Tab |
+| `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, neuer Versuch für die Alarme nach 5 s, Pause im Hintergrund-Tab |
 | `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
 | `useIsCurrent(newestUpdate)` (neu, in `hooks/`) | `boolean` | `false`, wenn 10 s lang keine neuen Werte kamen, zum Beispiel weil nur der Simulator steht |

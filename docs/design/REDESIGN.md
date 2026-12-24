@@ -131,6 +131,8 @@ only pure functions and get Vitest tests. Put the alarm and chart components whe
 
 ## 7. Steps
 
+Status (2026-12-24): steps 1 to 4 are done, steps 5 to 7 are open.
+
 Do one step, then **stop and wait for my OK**.
 
 1. Read everything and write a short plan. List anything unclear. Update `docs/DESIGN.md` and

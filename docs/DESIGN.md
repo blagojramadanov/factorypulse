@@ -106,7 +106,7 @@ Linienfarbe. Fehlende Minuten bleiben als Lücke sichtbar. Alle Werte gibt es au
 |---|---|
 | unter 1080 px | Halle und Schilder scrollen zusammen seitwärts, die Seite selbst nicht |
 | bis 900 px | Nahaufnahme und Diagramme untereinander, Alarmkarte einspaltig |
-| bis 600 px | Eskalationsstufen untereinander, kompakte Tabelle |
+| bis 600 px | Verbindungsstatus in eigener Zeile unter Logo und Uhr, Eskalationsstufen untereinander, kompakte Tabelle |
 
 ## Bewegung
 

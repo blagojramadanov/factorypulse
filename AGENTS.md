@@ -26,7 +26,7 @@ understand and explain. Clear, well-commented code matters more than many featur
 | `frontend/` | Everything the user sees in the browser |
 | `deploy/` | Start scripts and server configuration for hosting |
 | `docs/` | Planning and explanation documents (in German) |
-| `.github/workflows/` | CI that runs the checks of all packages |
+| `.github/workflows/` | `keep-alive.yml` checks the live backend every 5 minutes. There is no CI yet |
 
 Each package is independent: its own `package.json`, `node_modules` and `AGENTS.md`. There is no
 shared package. Where to put new code:
@@ -34,14 +34,16 @@ shared package. Where to put new code:
 - New data from machines → `simulator/` first, then the matching DTO in `backend/`.
 - A calculation or rule → `backend/`, as a pure function without NestJS or database code, with a test.
 - Something that is only displayed → `frontend/`. The frontend never calculates OEE or alarms itself.
-- A changed API response → change `backend/src/types/` **and** the copy in `frontend/src/types/`.
+- A changed API response → change the type in the backend module **and** the copy in
+  `frontend/src/lib/types.ts`.
 
 Package details (commands, folders, conventions) are in `simulator/AGENTS.md`,
 `backend/AGENTS.md` and `frontend/AGENTS.md`.
 
 ## Code conventions
 
-- Shared types of a package live in its `src/types/`. Avoid `any`; use `unknown` and narrow it.
+- Shared types are planned to move to `src/types/` of each package (docs/TYPES.md). Until then they
+  stay next to their code. Avoid `any`; use `unknown` and narrow it.
 - Prefer simple, readable junior-level code: clear names, short functions, no clever abstractions.
 - Comments explain *why*, in English. UI texts and `docs/` are German.
 - Do not change behaviour that works unless it is a bug, and say so when you fix one.

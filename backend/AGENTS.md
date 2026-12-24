@@ -25,8 +25,8 @@ with a small `c`. Run `cd C:\…\factorypulse\backend` (capital `C:`) first.
   `telemetry`): `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.entity.ts`, `*.dto.ts`.
 - Pure rules without NestJS or database code sit next to their module: `alarm-rules.ts`,
   `calculate-oee.ts`, `minute-summary.ts`. New rules go into such a file and get a test.
-- `src/types/` – types of API responses and Socket.IO events (what the frontend receives).
-  Entities and DTOs stay in their module, because they are classes with decorators.
+- Types of API responses and Socket.IO events (what the frontend receives) are in the service or
+  controller of their module. Moving them to `src/types/` is planned (docs/AUDIT.md, I4).
 - `src/config/` – `env.ts` (checks all settings at startup), database options, origin check.
 - `database/` – `schema.sql`, `seed.sql`, `migrations/`. A schema change is a new numbered
   migration file, and needs approval first.
@@ -40,5 +40,5 @@ with a small `c`. Run `cd C:\…\factorypulse\backend` (capital `C:`) first.
 - Timestamps come from the server (`new Date()` on arrival), never from the sender.
 - Changes that belong together (an alarm and its event) are saved in one transaction; live
   events are sent only after the commit.
-- When a type in `src/types/` changes, update `frontend/src/types/api.ts` in the same change.
+- When the type of a response changes, update `frontend/src/lib/types.ts` in the same change.
 - Imports use the `.js` extension (ES modules with `nodenext`), also for `.ts` files.
