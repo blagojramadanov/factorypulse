@@ -3,6 +3,8 @@ import {
   CLOSED_LIMIT,
   EMPTY_ALARMS,
   getAlarmHint,
+  getEscalationLabel,
+  getEscalationProgress,
   getEventLabel,
   getHotMachineIds,
   getLevelLabel,
@@ -149,5 +151,53 @@ describe('labels', () => {
     expect(getAlarmHint(alarm(1, ['RAISED']))).toBeNull();
     expect(getAlarmHint(alarm(1, ['RAISED'], { acknowledgedAt: T }))).toMatch(/Abkühlung/);
     expect(getAlarmHint(alarm(1, ['RAISED'], { clearedAt: T }))).toMatch(/quittieren/);
+  });
+});
+
+describe('getEscalationLabel', () => {
+  it('names the level and the time of the next one', () => {
+    const waiting = alarm(1, ['RAISED'], { nextEscalationAt: '2026-12-04T10:02:00.000Z' });
+    expect(getEscalationLabel(waiting, 'UTC')).toBe(
+      'Stufe 1 – Maschinenbediener · nächste Stufe um 10:02 Uhr',
+    );
+  });
+
+  it('says when the highest level is reached', () => {
+    const highest = alarm(1, ['RAISED', 'ESCALATED', 'ESCALATED'], { escalationLevel: 3 });
+    expect(getEscalationLabel(highest)).toBe(
+      'Stufe 3 – Produktionsleiter · höchste Stufe erreicht',
+    );
+  });
+
+  it('only names the level after acknowledging', () => {
+    const acknowledged = alarm(1, ['RAISED', 'ACKNOWLEDGED'], { acknowledgedAt: T });
+    expect(getEscalationLabel(acknowledged)).toBe('Stufe 1 – Maschinenbediener');
+  });
+});
+
+describe('getEscalationProgress', () => {
+  const waiting = alarm(1, ['RAISED'], { nextEscalationAt: '2026-12-04T10:02:00.000Z' });
+
+  it('grows from 0 to 1 until the next level', () => {
+    expect(getEscalationProgress(waiting, new Date(T))).toBe(0);
+    expect(getEscalationProgress(waiting, new Date('2026-12-04T10:00:30.000Z'))).toBe(0.25);
+  });
+
+  it('starts again when a new level is reached', () => {
+    const escalated = alarm(1, ['RAISED', 'ESCALATED', 'CLEARED'], {
+      raisedAt: '2026-12-04T09:58:00.000Z',
+      nextEscalationAt: '2026-12-04T10:02:00.000Z',
+    });
+    // The second event is at 10:00, so half of the two minutes is over at 10:01.
+    expect(getEscalationProgress(escalated, new Date('2026-12-04T10:01:00.000Z'))).toBe(0.5);
+  });
+
+  it('stays between 0 and 1 when the clock of the browser is wrong', () => {
+    expect(getEscalationProgress(waiting, new Date('2026-12-04T09:00:00.000Z'))).toBe(0);
+    expect(getEscalationProgress(waiting, new Date('2026-12-04T11:00:00.000Z'))).toBe(1);
+  });
+
+  it('is 0 when no further level follows', () => {
+    expect(getEscalationProgress(alarm(1, ['RAISED']), new Date(T))).toBe(0);
   });
 });

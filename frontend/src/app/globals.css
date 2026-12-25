@@ -16,6 +16,8 @@
   --bad: #c22222;
   --curve: #0b7a86;
   --max: #c4560a;
+  --ack: #c22222; /* button "Quittieren" */
+  --on-ack: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +34,8 @@
     --bad: #ff8578;
     --curve: #54cbd4;
     --max: #ff9a55;
+    --ack: #ffb0a7;
+    --on-ack: #3a0c08;
   }
 }
 
@@ -53,6 +57,8 @@
   --color-bad: var(--bad);
   --color-curve: var(--curve);
   --color-max: var(--max);
+  --color-ack: var(--ack);
+  --color-on-ack: var(--on-ack);
 
   /* The hall is dark in both modes, so the colours on it are the same in both modes. */
   --color-on-hall: #eaf4f4;
@@ -102,6 +108,17 @@
   70%,
   100% {
     box-shadow: 0 0 0 10px #58d29500;
+  }
+}
+
+/* A new alarm slides in, so it is noticed. */
+.alarm-enter {
+  animation: alarm-enter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes alarm-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
   }
 }
 
