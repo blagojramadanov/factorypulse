@@ -380,8 +380,8 @@ Ports: Backend 3001, Frontend 3000.
 - **GitHub Actions als Pinger verworfen:** Nutzungsbedingungen verbieten Nutzung „unrelated to the
   production, testing, deployment, or publication of the software project“. UptimeRobot statt
   cron-job.org, weil cron-job.org nach 30 s abbricht (Aufwachen dauert länger) und UptimeRobot
-  „any use“ ohne Karte erlaubt. **Geändert am 2026-12-24:** Actions läuft auf Wunsch von Blagoj
-  zusätzlich als zweiter Wecker (`.github/workflows/keep-alive.yml`), siehe [DECISIONS.md](DECISIONS.md).
+  „any use“ ohne Karte erlaubt. Am 2026-12-24 trotzdem als zweiter Wecker ausprobiert und am
+  2026-12-25 wieder entfernt, weil GitHub ihn zu selten startete, siehe [DECISIONS.md](DECISIONS.md).
 - `deploy/render-start.mjs`: startet Backend und Simulator als eigene Prozesse, Simulator an
   `127.0.0.1:$PORT` (Key bleibt auf dem Server). Stoppt einer → beide stoppen, Exit 1 → Render
   startet neu. SIGTERM wird genau einmal weitergegeben (`detached` unter Linux, eigene

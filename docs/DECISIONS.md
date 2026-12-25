@@ -30,7 +30,7 @@ Designentscheidung (Minutenwerte, Idempotenz, Hysterese, Transaktionen, OEE …)
 | Dashboard | **Vercel Hobby** | Next.js direkt aus GitHub, eigene Domain mit HTTPS |
 | Backend + Simulator | **Render Free**, ein Dienst | Ohne Karte, WebSockets, eigene Domain. 750 h/Monat reichen für genau einen Dienst, deshalb beide in einem (`deploy/render-start.mjs`) |
 | Datenbank | **Supabase Free** | PostgreSQL mit SSL; Session Pooler (Port 5432) funktioniert über IPv4 |
-| Wachhalten | **UptimeRobot** und **GitHub Actions** (`keep-alive.yml`) | Beide rufen alle 5 min `/api/health` auf, damit Render nicht einschläft. Fällt einer aus, bleibt der andere |
+| Wachhalten | **UptimeRobot** | Ruft alle 5 min `/api/health` auf, damit Render nicht einschläft |
 
 Verworfen:
 
@@ -38,11 +38,10 @@ Verworfen:
 - **Render Starter:** kostet Geld.
 - **Oracle Always Free:** nimmt Instanzen mit wenig CPU-Last zurück.
 - **cron-job.org:** bricht nach 30 s ab, das Aufwachen dauert länger.
-
-Geändert am 2026-12-24: **GitHub Actions als zweiter Wecker** war zuerst verworfen. Die
-Nutzungsbedingungen erlauben Actions auf GitHub-Servern nur für Entwicklung, Test, Deployment und
-Veröffentlichung des Projekts. Der Workflow prüft die eigene Live-Version, das reine Wachhalten ist
-aber ein Grenzfall. Beanstandet GitHub das, wird `keep-alive.yml` abgeschaltet, UptimeRobot reicht.
+- **GitHub Actions als Wecker:** vom 24. bis 25.12.2026 ausprobiert. Geplant war ein Lauf alle
+  5 min, GitHub startete ihn aber nur etwa fünfmal am Tag, und Render schläft nach 15 min ein.
+  Außerdem erlauben die Nutzungsbedingungen Actions nur für Entwicklung, Test, Deployment und
+  Veröffentlichung des Projekts. Reines Wachhalten ist ein Grenzfall.
 
 ## Sicherheit
 
