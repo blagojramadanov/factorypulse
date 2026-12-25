@@ -8,6 +8,11 @@ import type { LiveState, MachineWithState } from './types';
 // Width of one machine in the SVG of the hall
 export const MACHINE_WIDTH = 320;
 
+// ID of the drawing in the page. The close-up uses it to show the same drawing again.
+export function getDrawingId(machineId: string): string {
+  return `drawing-${machineId}`;
+}
+
 // The hall that is shown until the first data arrives. Hard-coded, because only the backend
 // knows the real machines, and it does not answer yet. Five places match the seed data, so
 // the page does not jump when the real list replaces this one.

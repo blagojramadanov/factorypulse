@@ -13,6 +13,7 @@ interface FactoryHallProps {
   isCurrent: boolean; // the live values are up to date
   selectedId: string | undefined;
   onSelect?: (machineId: string) => void; // missing = nothing can be selected yet
+  closeUp: SVGSVGElement | null; // copies a drawing, so the hall also moves while it is visible
 }
 
 // The production hall: one SVG with all machines, and one plate below each machine.
@@ -23,12 +24,18 @@ export function FactoryHall({
   isCurrent,
   selectedId,
   onSelect,
+  closeUp,
 }: FactoryHallProps) {
   const hallRef = useRef<SVGSVGElement>(null);
-  const registerDraw = useMachineAnimation(machines, isCurrent, hallRef);
+  const registerDraw = useMachineAnimation(machines, isCurrent, hallRef, closeUp);
 
   return (
-    <div role="group" aria-label="Produktionslinie" className="overflow-x-auto">
+    // The colours of the scrollbar fit the dark hall in light mode, too.
+    <div
+      role="group"
+      aria-label="Produktionslinie"
+      className="overflow-x-auto [scrollbar-color:#3d6f7b_transparent]"
+    >
       <div className="mx-auto max-w-[1700px] min-w-[1080px]">
         {/* role="img": screen readers read the label. The plates say everything in text. */}
         <svg

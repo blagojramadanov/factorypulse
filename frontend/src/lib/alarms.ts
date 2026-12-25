@@ -1,3 +1,4 @@
+import { formatClock } from './format';
 import type { Alarm, AlarmEvent, AlarmLists } from './types';
 
 // Rules for the alarm list. No React and no network here, so Vitest can test them easily.
@@ -56,15 +57,12 @@ export function getHotMachineIds(lists: AlarmLists): Set<string> {
   );
 }
 
-// Escalation levels as in the backend (alarm-rules.ts)
-const ROLES: Partial<Record<number, string>> = {
-  1: 'Maschinenbediener',
-  2: 'Schichtleiter',
-  3: 'Produktionsleiter',
-};
+// Who is responsible at which escalation level, as in the backend (alarm-rules.ts).
+// Level 1 is the first entry.
+export const ESCALATION_ROLES = ['Maschinenbediener', 'Schichtleiter', 'Produktionsleiter'];
 
 export function getLevelLabel(level: number): string {
-  const role = ROLES[level];
+  const role = ESCALATION_ROLES[level - 1];
   return role ? `Stufe ${level} – ${role}` : `Stufe ${level}`;
 }
 
@@ -81,6 +79,29 @@ export function getEventLabel(event: AlarmEvent): string {
     case 'REACTIVATED':
       return 'Wieder zu heiß (reaktiviert)';
   }
+}
+
+// The current level and what comes next. After acknowledging, nothing comes next.
+export function getEscalationLabel(alarm: Alarm, timeZone?: string): string {
+  const label = getLevelLabel(alarm.escalationLevel);
+  if (alarm.acknowledgedAt !== null) return label;
+  if (alarm.nextEscalationAt === null) return `${label} · höchste Stufe erreicht`;
+  const time = formatClock(Date.parse(alarm.nextEscalationAt), timeZone);
+  return `${label} · nächste Stufe um ${time} Uhr`;
+}
+
+// How much of the time until the next level is over: 0 = just started, 1 = over.
+// The time starts when the alarm reached its current level.
+export function getEscalationProgress(alarm: Alarm, now: Date): number {
+  if (alarm.nextEscalationAt === null) return 0;
+  const levelEvent = alarm.events.findLast(
+    (event) => event.eventType === 'RAISED' || event.eventType === 'ESCALATED',
+  );
+  const start = Date.parse(levelEvent?.createdAt ?? alarm.raisedAt);
+  const end = Date.parse(alarm.nextEscalationAt);
+  if (end <= start) return 1;
+  // Limited, because the clock of the browser can differ from the clock of the server
+  return Math.min(1, Math.max(0, (now.getTime() - start) / (end - start)));
 }
 
 // What still has to happen before an open alarm is closed. null = nothing to say.

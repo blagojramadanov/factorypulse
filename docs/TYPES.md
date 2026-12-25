@@ -80,8 +80,6 @@ Die Datei gibt es noch nicht. `LoadState`, `LoadResult` und `ConnectionState` li
 | `AlarmsState` | `lists: AlarmLists`, `loaded`, `failed` | Alarme im Dashboard |
 | `ConnectionState` | `'connecting' \| 'connected' \| 'disconnected' \| 'paused'` | Socket.IO-Verbindung |
 | `PeriodMinutes` | `60 \| 480 \| 1440` | Gewählter Zeitraum |
-| `StatusKey` | `MachineStatus \| 'none'` | Status-Badge (`none` = noch keine Daten) |
-| `CardOee` | `loading` \| `error` \| `ready` (+ `value`) | OEE einer Karte |
 | `OeeState` | `byMachine: Map<string, MachineOee> \| null`, `failed` | Ergebnis von `useOee`. **Vorher `OeeResult`** |
 | `PeriodicResult<T>` | `data: T \| null`, `failed` | Ergebnis von `usePeriodicLoad` |
 | `LiveData` | `state`, `connection`, `alarms`, `retry()`, `acknowledge(id)` | Rückgabe von `useLiveData` |

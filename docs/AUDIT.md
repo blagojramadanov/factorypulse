@@ -49,9 +49,9 @@ Oberfläche) und **Grenzen des Hostings**, nicht kaputtes Verhalten. Jeder Punkt
 **Kein `any` im Quellcode.** Die einzigen `as unknown as` sind Mocks in Backend-Tests, das ist für
 Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
 
-- [ ] **I3 – Frontend-Typen liegen an 8 Stellen:** `lib/types.ts`, `machine-card.tsx` (`CardOee`),
-  `connection-status.tsx` (`ConnectionState`), `period-select.tsx` (`PeriodMinutes`),
-  `use-live-data.ts` (`LoadState`, `LoadResult`, `AlarmsState`), `use-oee.ts` (`OeeResult`),
+- [ ] **I3 – Frontend-Typen liegen an 7 Stellen:** `lib/types.ts`,
+  `load-state.ts` (`LoadState`, `LoadResult`, `ConnectionState`), `period-select.tsx`
+  (`PeriodMinutes`), `use-live-data.ts` (`AlarmsState`), `use-oee.ts` (`OeeResult`),
   `use-periodic-load.ts` (`PeriodicResult`), `chart-data.ts` (`ChartPoint`, `TimeRange`).
   → Nach `frontend/src/types/` (siehe [TYPES.md](TYPES.md)).
 - [ ] **I4 – Backend-Antworttypen liegen in Services und Controllern:** `AlarmLists`,
@@ -59,7 +59,7 @@ Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
   → Nach `backend/src/types/`. Entities und DTOs bleiben in ihrem Modul.
 - [ ] **I5 – Ein Name, zwei Bedeutungen:** `OeeResult` ist im Backend das Ergebnis der Formel, im
   Frontend der Zustand des Hooks. → Backend `OeeFactors`, Frontend `OeeState`.
-- [ ] **I6 – `LoadResult` wiederholt drei Teile von `LoadState`.**
+- [x] **I6 – `LoadResult` wiederholt drei Teile von `LoadState`.**
   → `type LoadResult = Exclude<LoadState, { kind: 'loading' }>`.
 - [ ] **I7 – Ohne Rückgabetyp:** `useLiveData()`, `useMetrics()`, `HealthController.check()`.
 - [ ] **I8 – Ungeprüfte Typangaben an den Grenzen:** `response.json() as T` (Frontend) und
@@ -75,6 +75,10 @@ Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
 
 ### Zu große Komponenten / mehr als eine Aufgabe
 
+Stand 2026-12-25: `machine-charts.tsx`, `alarm-list.tsx` und `machine-card.tsx` gibt es seit dem
+Redesign nicht mehr, `dashboard.tsx` ist aufgeteilt (siehe [COMPONENTS.md](COMPONENTS.md)). Offen
+ist nur `use-live-data.ts`.
+
 | Datei | Zeilen | Macht heute | Vorschlag |
 |---|---|---|---|
 | `machine-charts.tsx` | 313 | Daten-Hook + Auswahl + 2 Diagramme + Tabelle | `useMetrics` → hooks; `MachineSelect`, `TemperatureChart`, `SpeedChart`, `MetricsTable` |
@@ -85,23 +89,23 @@ Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
 
 ### Doppelte Oberfläche → Komponenten
 
-- [ ] **I12 – Badge**, 3×. → `Badge` mit `tone`.
-- [ ] **I13 – Kartenrahmen**, 4×. → `Card`.
-- [ ] **I14 – Zeile Bezeichnung/Wert**, 7×. → `ValueRow`.
+- [x] **I12 – Badge**, 3×. → Entfällt: Das neue Design hat keine Badges, sondern `StatusDot` mit Text.
+- [x] **I13 – Kartenrahmen**, 4×. → Entfällt mit den alten Karten.
+- [x] **I14 – Zeile Bezeichnung/Wert**, 7×. → Entfällt mit den Maschinenkarten.
 - [ ] **I15 – Hinweise**, ca. 8×. → `Notice` (einzeilig) und `MessageBox` (Kasten).
-- [ ] **I16 – Roter Button**, 2×. → `Button`.
-- [ ] **I17 – Diagramm-Einstellungen** (Y-Achse, Linie, Referenzlinie) doppelt. → `chart-style.ts`.
+- [x] **I16 – Roter Button**, 2×. → Entfällt: Rot ist nur noch „Quittieren“.
+- [x] **I17 – Diagramm-Einstellungen** (Y-Achse, Linie, Referenzlinie) doppelt. → `chart-style.ts`.
 
 ## Nice-to-have
 
 ### Design
 
-- [ ] **N1 – Zwei Grautöne für Nebentext ohne Regel** (`slate-500`/`slate-600`). → Regel in DESIGN.md.
-- [ ] **N2 – Überschriften:** Maschinennamen sind `h2` wie die Abschnitte, das Kartenraster hat
+- [x] **N1 – Zwei Grautöne für Nebentext ohne Regel** (`slate-500`/`slate-600`). → Regel in DESIGN.md.
+- [x] **N2 – Überschriften:** Maschinennamen sind `h2` wie die Abschnitte, das Kartenraster hat
   keinen Titel. → Abschnitt „Maschinen“ (`h2`), Kartennamen `h3`.
-- [ ] **N3 – Keine feste Größe für Abschnittstitel.** → Typografie in DESIGN.md.
-- [ ] **N4 – Diagrammfarben als Hex, sonst Tailwind-Namen.** In Ordnung, aber in DESIGN.md auflisten.
-- [ ] **N5 – Kein eigener sichtbarer Fokus-Stil** für Buttons und Auswahl. → `focus-visible`.
+- [x] **N3 – Keine feste Größe für Abschnittstitel.** → Typografie in DESIGN.md.
+- [x] **N4 – Diagrammfarben als Hex, sonst Tailwind-Namen.** In Ordnung, aber in DESIGN.md auflisten.
+- [x] **N5 – Kein eigener sichtbarer Fokus-Stil** für Buttons und Auswahl. → `focus-visible`.
 
 ### Typen (klein)
 

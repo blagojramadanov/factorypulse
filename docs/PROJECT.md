@@ -24,6 +24,7 @@ Live: <https://factorypulse.blagojramadanov.dev>
 | Funktion | Kurz erklärt |
 |---|---|
 | Produktionshalle | Gezeichnete Maschinen und Förderband bewegen sich nach den Live-Daten |
+| Gewählte Maschine | Nahaufnahme mit Temperatur, Geschwindigkeit, OEE und Verlauf |
 | Live-Werte | Status, Temperatur und Geschwindigkeit jeder Maschine, jede Sekunde aktuell |
 | Minutenwerte | Ein Datensatz pro Maschine und Minute statt pro Sekunde (60-mal weniger Zeilen) |
 | Temperaturalarme | Auslösen über der Grenze, „behoben“ erst 5 °C darunter (Hysterese) |

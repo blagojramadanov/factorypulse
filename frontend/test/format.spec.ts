@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { parseBackendUrl } from '../src/lib/config';
 import {
   formatClock,
+  formatCount,
   formatDuration,
   formatPercent,
   formatSpeed,
   formatTemperature,
   formatUpdatedAt,
-  getStatusKey,
-  STATUS_LABELS,
 } from '../src/lib/format';
 
 describe('number formats', () => {
@@ -51,21 +50,6 @@ describe('formatDuration', () => {
   });
 });
 
-describe('status', () => {
-  it.each([
-    ['running', 'Läuft'],
-    ['idle', 'Leerlauf'],
-    ['error', 'Störung'],
-  ] as const)('shows %s as "%s"', (status, label) => {
-    const live = { status, temperature: 60, speed: 12, updatedAt: '2026-12-02T13:00:00Z' };
-    expect(STATUS_LABELS[getStatusKey(live)]).toBe(label);
-  });
-
-  it('shows "Keine Daten" without live data', () => {
-    expect(STATUS_LABELS[getStatusKey(null)]).toBe('Keine Daten');
-  });
-});
-
 describe('formatClock', () => {
   it('shows hours and minutes in the given time zone', () => {
     expect(formatClock(Date.parse('2026-12-02T13:05:00Z'), 'Europe/Berlin')).toBe('14:05');
@@ -103,4 +87,11 @@ describe('parseBackendUrl', () => {
       expect(() => parseBackendUrl(value)).toThrow('frontend/.env.local');
     },
   );
+});
+
+describe('formatCount', () => {
+  it('writes whole numbers with a dot for thousands', () => {
+    expect(formatCount(0)).toBe('0');
+    expect(formatCount(12500)).toBe('12.500');
+  });
 });

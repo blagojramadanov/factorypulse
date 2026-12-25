@@ -74,3 +74,11 @@ export function getTimeTicks(range: TimeRange): number[] {
   }
   return ticks;
 }
+
+// Round numbers for the vertical axis, from low to high, for example 20, 40, 60, 80, 100.
+// The first and the last tick are also the ends of the axis, so nothing is cut off.
+export function getAxisTicks(low: number, high: number, step: number): number[] {
+  const first = Math.floor(low / step);
+  const last = Math.ceil(high / step);
+  return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step);
+}

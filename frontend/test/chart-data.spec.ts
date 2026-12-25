@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTimeRange, getTimeTicks, toChartPoints } from '../src/lib/chart-data';
+import { getAxisTicks, getTimeRange, getTimeTicks, toChartPoints } from '../src/lib/chart-data';
 import type { MetricPoint } from '../src/lib/types';
 
 function point(bucketStart: string, avgTemperature: number): MetricPoint {
@@ -74,5 +74,16 @@ describe('getTimeTicks', () => {
 
     const day = getTimeTicks({ start: at('00:00:00') - 86_400_000, end: at('00:00:00') });
     expect(day).toHaveLength(7); // 00:00, 04:00 ... 24:00 (both ends included)
+  });
+});
+
+describe('getAxisTicks', () => {
+  it('starts and ends at round numbers around the values', () => {
+    expect(getAxisTicks(20, 81, 20)).toEqual([20, 40, 60, 80, 100]);
+    expect(getAxisTicks(0, 13, 5)).toEqual([0, 5, 10, 15]);
+  });
+
+  it('gets longer when a value is lower than the usual start', () => {
+    expect(getAxisTicks(12.4, 66, 20)).toEqual([0, 20, 40, 60, 80]);
   });
 });

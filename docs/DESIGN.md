@@ -2,7 +2,7 @@
 
 # Design
 
-Zielzustand des Redesigns. Vorlage für Aussehen und Bewegung ist der Prototyp
+Aussehen des Dashboards. Vorlage für Aussehen und Bewegung ist der Prototyp
 [design/factorypulse-redesign.html](design/factorypulse-redesign.html), die Aufgabe steht in
 [design/REDESIGN.md](design/REDESIGN.md). Grundregeln:
 
@@ -33,6 +33,7 @@ Tailwind-Palette (`slate-500`). So passt sich jede Komponente von selbst an den 
 | `bad` | `#c22222` | `#ff8578` | Alarmgrenze, „Zu heiß“ |
 | `curve` | `#0b7a86` | `#54cbd4` | Durchschnittslinie, OEE-Balken |
 | `max` | `#c4560a` | `#ff9a55` | Maximumlinie |
+| `ack` / `on-ack` | `#c22222` / `#ffffff` | `#ffb0a7` / `#3a0c08` | Button „Quittieren“ und sein Text |
 
 ### Auf dunklem Grund (Kopfzeile, Halle, Schilder, Nahaufnahme)
 
@@ -73,7 +74,7 @@ Nahaufnahme (`<use>`) wirken müssen.
 | Idealrate | `mute`, gestrichelt |
 | Raster | `line`, nur waagerecht |
 
-Linien 2 px, keine Punkte, keine Animation. Legende und Tooltip in Textfarbe, nicht in
+Beide Diagramme sind 240 px hoch. Linien 2 px, keine Punkte, keine Animation. Legende und Tooltip in Textfarbe, nicht in
 Linienfarbe. Fehlende Minuten bleiben als Lücke sichtbar. Alle Werte gibt es auch als Tabelle.
 
 ## Typografie
