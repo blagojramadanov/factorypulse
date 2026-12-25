@@ -28,24 +28,22 @@ export function ClosedAlarms({ alarms, machineNames, now }: ClosedAlarmsProps) {
       {closed.length === 0 ? (
         <p className="mt-3 text-mute">Bisher wurde kein Alarm geschlossen.</p>
       ) : (
-        // On a phone, the columns have fixed widths that fit the longest machine name and a date.
-        <table className="mt-3.5 w-full text-left tabular-nums max-[600px]:table-fixed max-[600px]:text-[13px]">
+        // Five columns need about 700 px. Below that, the time stands under the machine name.
+        <table className="mt-3.5 w-full text-left tabular-nums max-[600px]:text-[13px]">
           <thead className="text-[15px] text-mute max-[600px]:text-[13px]">
             <tr className="border-b border-line">
-              <th className="py-2.75 pr-3 font-medium max-[600px]:w-[38.5%] max-[600px]:pr-1.5">
-                Maschine
+              <th className="py-2.75 pr-3 font-medium max-[600px]:pr-1.5">
+                Maschine<span className="min-[720px]:hidden">, ausgelöst</span>
               </th>
-              <th className="py-2.75 pr-3 font-medium max-[600px]:w-[21%] max-[600px]:pr-1.5">
-                Ausgelöst
-              </th>
+              <th className="py-2.75 pr-3 font-medium max-[720px]:hidden">Ausgelöst</th>
               <th className="py-2.75 pr-3 font-medium max-[600px]:pr-1.5">
                 <span className="max-[600px]:hidden">Auslösewert</span>
-                <span className="min-[601px]:hidden">Wert</span>
+                <span className="min-[600px]:hidden">Wert</span>
               </th>
-              <th className="py-2.75 pr-3 font-medium max-[600px]:w-[10%] max-[600px]:pr-1.5">
+              <th className="py-2.75 pr-3 font-medium max-[600px]:pr-1.5">
                 <span className="max-[600px]:hidden">Höchste </span>Stufe
               </th>
-              <th className="py-2.75 font-medium max-[600px]:w-[16.5%]">Verlauf</th>
+              <th className="py-2.75 font-medium">Verlauf</th>
             </tr>
           </thead>
           <tbody>

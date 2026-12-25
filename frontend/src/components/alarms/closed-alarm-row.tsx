@@ -14,15 +14,17 @@ interface ClosedAlarmRowProps {
 // needs the full width of the table.
 export function ClosedAlarmRow({ alarm, machineName, now }: ClosedAlarmRowProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const raisedAt = formatUpdatedAt(alarm.raisedAt, now);
   const role = ESCALATION_ROLES[alarm.escalationLevel - 1];
 
   return (
     <>
       <tr className={isOpen ? '' : 'border-b border-line'}>
-        <td className="py-2.75 pr-3 wrap-break-word hyphens-auto max-[600px]:pr-1.5">
+        <td className="py-2.75 pr-3 max-[600px]:pr-1.5">
           {machineName}
+          <span className="block text-mute min-[720px]:hidden">{raisedAt}</span>
         </td>
-        <td className="py-2.75 pr-3 max-[600px]:pr-1.5">{formatUpdatedAt(alarm.raisedAt, now)}</td>
+        <td className="py-2.75 pr-3 max-[720px]:hidden">{raisedAt}</td>
         <td className="py-2.75 pr-3 max-[600px]:pr-1.5">{formatTemperature(alarm.triggerValue)}</td>
         <td className="py-2.75 pr-3 max-[600px]:pr-1.5">
           {alarm.escalationLevel}
@@ -32,7 +34,7 @@ export function ClosedAlarmRow({ alarm, machineName, now }: ClosedAlarmRowProps)
           <button
             type="button"
             aria-expanded={isOpen}
-            aria-label={`Verlauf von ${machineName}, ${formatUpdatedAt(alarm.raisedAt, now)}`}
+            aria-label={`Verlauf von ${machineName}, ${raisedAt}`}
             onClick={() => setIsOpen(!isOpen)}
             className="h-11 cursor-pointer underline underline-offset-4"
           >
