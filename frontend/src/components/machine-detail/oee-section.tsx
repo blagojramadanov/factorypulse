@@ -19,8 +19,10 @@ export function OeeSection({ machineId, oee, periodLabel }: OeeSectionProps) {
   if (!oee.byMachine) note = oee.failed ? 'nicht verfügbar' : 'lädt …';
 
   return (
-    <section aria-label={`OEE (${periodLabel})`} className="mt-5.5">
-      <div className="grid grid-cols-[auto_1fr] items-center gap-x-6.5 gap-y-3 max-[420px]:grid-cols-1">
+    // @container: the layout depends on the width of this column, not of the window. Below
+    // 480 px, the bars would be too short next to the number, so they move below it.
+    <section aria-label={`OEE (${periodLabel})`} className="@container mt-5.5">
+      <div className="grid items-center gap-x-6.5 gap-y-3 @min-[480px]:grid-cols-[auto_1fr]">
         <div>
           <h3 className="text-[15px] text-mute">OEE ({periodLabel})</h3>
           {data ? (

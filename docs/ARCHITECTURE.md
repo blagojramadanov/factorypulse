@@ -80,7 +80,7 @@ Die Datentypen dazu stehen in [TYPES.md](TYPES.md).
 ```text
 Browser ──HTTPS──► Vercel (Dashboard)
    └──HTTPS/WSS──► Render Free: ein Dienst mit Backend + Simulator ──► Supabase Free
-UptimeRobot und GitHub Actions ── alle 5 min /api/health (halten den Dienst wach)
+UptimeRobot ── alle 5 min /api/health (hält den Dienst wach)
 ```
 
 Backend und Simulator laufen in **einem** Render-Dienst (`deploy/render-start.mjs`). Der Simulator

@@ -26,7 +26,6 @@ understand and explain. Clear, well-commented code matters more than many featur
 | `frontend/` | Everything the user sees in the browser |
 | `deploy/` | Start scripts and server configuration for hosting |
 | `docs/` | Planning and explanation documents (in German) |
-| `.github/workflows/` | `keep-alive.yml` checks the live backend every 5 minutes. There is no CI yet |
 
 Each package is independent: its own `package.json`, `node_modules` and `AGENTS.md`. There is no
 shared package. Where to put new code:
