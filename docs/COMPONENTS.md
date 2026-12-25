@@ -2,7 +2,7 @@
 
 # Komponenten und Hooks (Frontend)
 
-Zielzustand nach dem Redesign ([design/REDESIGN.md](design/REDESIGN.md)). Regel: **eine Datei,
+Stand nach dem Redesign ([design/REDESIGN.md](design/REDESIGN.md)). Regel: **eine Datei,
 eine Komponente, eine Aufgabe.** Wird eine Komponente größer als etwa 150 Zeilen oder macht sie
 zwei Dinge, wird sie geteilt. Dateinamen in Kleinbuchstaben mit Bindestrich:
 `FactoryHall` liegt in `factory-hall.tsx`.
@@ -19,12 +19,12 @@ page.tsx (Server, nur Rahmen)
     │   ├── ConveyorBelt → BeltSection → BeltItem, BeltGate
     │   └── MachinePlate
     ├── LoadMessage (nur solange es keine Daten zu zeigen gibt)
-    ├── MachineDetail → PeriodSelect
+    ├── MachineDetail → StatusDot, PeriodSelect
     │   ├── MachineCloseUp
-    │   ├── OeeSection
-    │   └── HistoryCharts → TemperatureChart, SpeedChart, MetricsTable
+    │   ├── OeeSection → OeeFactor
+    │   └── HistoryCharts → TemperatureChart, SpeedChart (je mit ChartLegend), MetricsTable
     ├── OpenAlarms → OpenAlarmCard → EscalationSteps, AlarmHistory
-    └── ClosedAlarms → AlarmHistory
+    └── ClosedAlarms → ClosedAlarmRow → AlarmHistory
 ```
 
 ## Dashboard (`components/dashboard/`)
@@ -37,18 +37,19 @@ page.tsx (Server, nur Rahmen)
 | `Clock` | – | Uhrzeit, jede Sekunde neu. Eigene Komponente, damit nur sie neu gezeichnet wird |
 | `ProductionSummary` | `headline`, `partsPerMinute`, `openAlarmCount` | Schlagzeile, Teile pro Minute, offene Alarme (`null` = „–“) |
 | `LoadMessage` | `state`, `onRetry` | Erklärung unter der Halle: Backend startet, Fehler mit „Erneut versuchen“, keine Maschinen |
-| `PeriodSelect` | `value`, `onChange` | Umschalter 1 h / 8 h / 24 h (`aria-pressed`) |
+| `PeriodSelect` | `value`, `onChange` | Umschalter 1 h / 8 h / 24 h für OEE und Diagramme (`aria-pressed`) |
+| `StatusDot` | `tone` | Farbiger Punkt zum Zustand einer Maschine, immer neben einem Text |
 
-`Dashboard`, `ConnectionStatus` und `PeriodSelect` liegen noch direkt in `components/`. Verschoben
+`Dashboard`, `ConnectionStatus`, `PeriodSelect` und `StatusDot` liegen noch direkt in `components/`. Verschoben
 werden sie erst beim restlichen Refactoring (siehe unten).
 
 ## Halle (`components/hall/`)
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation`. Ohne `onSelect` (Halle wartet noch auf Daten) ist nichts wählbar |
+| `FactoryHall` | `machines`, `hotMachineIds`, `isCurrent`, `selectedId`, `onSelect`, `closeUp` | Das eine SVG mit Wand, Maschinen und Band, darunter die Schilder. Startet `useMachineAnimation`. Ohne `onSelect` (Halle wartet noch auf Daten) ist nichts wählbar |
 | `HallBackground` | `machineCount` | Dachträger, Lampen, Boden mit gelber Linie |
-| `MachineDrawing` | `machine`, `position`, `isHot`, `isCurrent`, `registerDraw`, `onSelect` | Wählt zur Maschinen-ID die passende Zeichnung, stellt sie an ihren Platz und setzt die CSS-Klassen für den Zustand |
+| `MachineDrawing` | `machine`, `position`, `isHot`, `isCurrent`, `registerDraw`, `onSelect` | Wählt zur Maschinen-ID die passende Zeichnung, stellt sie an ihren Platz und setzt die CSS-Klassen für den Zustand. Die `id` der Gruppe braucht die Nahaufnahme |
 | `machines/CncMill` … `Packager` | `machineId`, `registerDraw` | Zeichnung einer Maschine und ihre Funktion, die ein Bild der Bewegung setzt |
 | `machines/UnknownMachine` | – | Neutrale Maschine für unbekannte IDs, damit die Seite nie abstürzt |
 | `machines/CncMillPanel` | `screenRef` | Bedienfeld der Fräse, ausgelagert, damit `CncMill` klein bleibt |
@@ -65,9 +66,10 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 
 | Komponente | Props | Aufgabe |
 |---|---|---|
-| `MachineDetail` | `machine`, `isHot`, `oee`, `period`, `onPeriodChange`, `now` | Überschrift, Status, Zeitraum und Anordnung |
-| `MachineCloseUp` | `machine`, `now` | Nahaufnahme über SVG `<use>`, Temperatur, Geschwindigkeit, letzte Aktualisierung |
-| `OeeSection` | `oee`, `periodLabel` | OEE, drei Faktoren als Balken, Datenbasis; auch „lädt …“, „nicht verfügbar“, „Keine Daten im Zeitraum“ |
+| `MachineDetail` | `machine`, `position`, `isHot`, `isCurrent`, `now`, `oee`, `period`, `onPeriodChange`, `pictureRef` | Überschrift, Status, Zeitraum und Anordnung |
+| `MachineCloseUp` | `machine`, `position`, `now`, `pictureRef` | Nahaufnahme über SVG `<use>`, Temperatur, Geschwindigkeit, letzte Aktualisierung |
+| `OeeSection` | `machineId`, `oee`, `periodLabel` | OEE, drei Faktoren als Balken, Datenbasis; auch „lädt …“, „nicht verfügbar“, „Keine Daten im Zeitraum“ |
+| `OeeFactor` | `label`, `share` | Ein Faktor als Balken und Zahl (`null` = „–“) |
 
 ## Alarme (`components/alarms/`)
 
@@ -76,8 +78,9 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | `OpenAlarms` | `alarms`, `machineNames`, `now`, `onAcknowledge` | Abschnitt „Offene Alarme“ mit Lade-, Fehler- und Leerzustand |
 | `OpenAlarmCard` | `alarm`, `machineName`, `now`, `onAcknowledge` | Ein offener Alarm mit Status, Hinweis und Quittieren-Button |
 | `EscalationSteps` | `alarm`, `now` | Die drei Stufen und die Zeit bis zur nächsten |
-| `ClosedAlarms` | `alarms`, `machineNames`, `now` | Tabelle der geschlossenen Alarme |
-| `AlarmHistory` | `alarm`, `now` | Aufklappbarer Verlauf (`alarm_events`) |
+| `ClosedAlarms` | `alarms`, `machineNames`, `now` | Tabelle der geschlossenen Alarme, zuerst die neuesten 8, auf Wunsch alle |
+| `ClosedAlarmRow` | `alarm`, `machineName`, `now` | Eine Zeile der Tabelle, öffnet auf Klick den Verlauf darunter |
+| `AlarmHistory` | `events`, `now` | Liste mit allem, was mit dem Alarm passiert ist (`alarm_events`) |
 
 ## Diagramme (`components/charts/`)
 
@@ -86,8 +89,9 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | `HistoryCharts` | `machineId`, `maxTemperature`, `idealRatePerMin`, `minutes` | Lädt die Minutenwerte, zeigt Lade-/Leerzustand; mit `memo` |
 | `TemperatureChart` | `points`, `range`, `maxTemperature` | Ø- und Max-Temperatur mit Alarmgrenze |
 | `SpeedChart` | `points`, `range`, `idealRatePerMin` | Ø-Geschwindigkeit mit Idealrate |
+| `ChartLegend` | `entries` | Legende: kurze Linie in der Farbe, Text in Textfarbe |
 | `MetricsTable` | `points`, `now` | Dieselben Werte als Tabelle (Screenreader, genaue Zahlen) |
-| `chart-style.ts` | – | Farben, Höhe und gemeinsame Achsen-Einstellungen beider Diagramme |
+| `chart-style.ts` | – | Höhe und gemeinsame Einstellungen beider Diagramme (Achsen, Linien, Tooltip) |
 
 Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Halle.
 
@@ -99,7 +103,7 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
 | `useIsCurrent(newestUpdate)` (neu, in `hooks/`) | `boolean` | `false`, wenn 10 s lang keine neuen Werte kamen, zum Beispiel weil nur der Simulator steht |
-| `useMachineAnimation(machines, isCurrent, hallRef)` (neu, in `hooks/`) | `registerDraw` | **Eine** Schleife mit `requestAnimationFrame` für die ganze Halle |
+| `useMachineAnimation(machines, isCurrent, hallRef, closeUp)` (neu, in `hooks/`) | `registerDraw` | **Eine** Schleife mit `requestAnimationFrame` für die ganze Halle |
 
 ### So arbeitet `useMachineAnimation`
 
@@ -121,6 +125,8 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | `wake-up.ts` | Zeiten für das Aufwachen des Backends (3 s, 5 s, 2 min) und die Regel, wie lange gewartet wird |
 | `retry-timer.ts` | Timer für „später erneut versuchen“, der immer nur einmal wartet |
 | `hall.ts` | Platzhalter für die wartende Halle, Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
+| `alarms.ts` | Alarmlisten zusammenführen, Texte zu Stufe, Verlauf und Hinweis, Zeit bis zur nächsten Stufe (`getEscalationProgress`) |
+| `chart-data.ts` | Diagrammpunkte mit Lücken, Zeitraum, runde Werte für beide Achsen |
 | `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt, Ablauf des Montageroboters (Arm, Greifer, sichtbare Kappen) |
 | `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
 

@@ -131,7 +131,7 @@ only pure functions and get Vitest tests. Put the alarm and chart components whe
 
 ## 7. Steps
 
-Status (2026-12-24): steps 1 to 4 are done, steps 5 to 7 are open.
+Status (2026-12-25): all steps are done.
 
 Do one step, then **stop and wait for my OK**.
 

@@ -21,10 +21,12 @@ start state, Socket.IO for live changes. The UI is German.
 ## Folder structure
 
 - `src/app/` – Next.js routes and layout. Server components that only render the frame.
-- `src/components/<feature>/` – `dashboard/` (header, headline, messages) and `hall/` (production
-  hall, one file per machine in `hall/machines/`).
-- `src/components/` – the older parts: `Dashboard`, cards, charts, alarms and the hooks for loading
-  data. They move into feature folders and `hooks/` later (see docs/COMPONENTS.md).
+- `src/components/<feature>/` – `dashboard/` (header, headline, messages), `hall/` (production
+  hall, one file per machine in `hall/machines/`), `machine-detail/` (selected machine), `charts/`
+  and `alarms/`.
+- `src/components/` – `Dashboard`, small shared parts (`StatusDot`, `PeriodSelect`,
+  `ConnectionStatus`) and the hooks for loading data. The hooks move to `hooks/` later (see
+  docs/COMPONENTS.md).
 - `src/hooks/` – newer React hooks: animation of the hall, check for current data.
 - `src/lib/` – pure functions without React (API calls, formatting, merging live data, chart
   data). New logic goes here first, so it can be tested.

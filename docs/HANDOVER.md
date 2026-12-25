@@ -59,9 +59,9 @@ factorypulse/
     ├── .env.example          NEXT_PUBLIC_BACKEND_URL (öffentlich, nie Geheimnisse)
     ├── src/app/              layout.tsx (lang="de"), page.tsx (Server-Komponente, nur Rahmen)
     ├── src/components/       dashboard.tsx ('use client', nur Layout), use-live-data.ts
-    │                         (REST + Socket.IO), machine-card.tsx, alarm-list.tsx,
-    │                         connection-status.tsx, period-select.tsx, use-oee.ts,
-    │                         use-periodic-load.ts, machine-charts.tsx
+    │                         (REST + Socket.IO), use-oee.ts, use-periodic-load.ts, Ordner
+    │                         dashboard/, hall/, machine-detail/, charts/, alarms/
+    ├── src/hooks/            Animation der Halle, Prüfung auf aktuelle Daten
     ├── src/lib/              types.ts (Kopie der Backend-Typen), api.ts, config.ts, format.ts,
     │                         live.ts (Live-Daten zusammenführen), socket.ts, chart-data.ts,
     │                         alarms.ts (Alarmlisten-Regeln, Texte)
@@ -213,6 +213,9 @@ Ports: Backend 3001, Frontend 3000.
 - Geprüft: Vitest und einmalig echtes SQL in PGlite (Summen, Zeitgrenzen, doppelte Minute, ohne Daten).
 
 ### Frontend (Step 9)
+
+> Stand vor dem Redesign. Maschinenkarten, Auswahlliste und Farben sind seit 2026-12-25 ersetzt.
+> Der heutige Aufbau steht in [COMPONENTS.md](COMPONENTS.md) und [DESIGN.md](DESIGN.md).
 
 - Aufteilung: 9.1 Grundgerüst + Maschinenkarten per REST, 9.2 Live-Daten + Verbindungsstatus,
   9.3 OEE (1 h / 8 h / 24 h), 9.4 Diagramme, 9.5 Alarmliste + Quittieren, 9.6 Abschluss/README.
@@ -429,12 +432,11 @@ Ports: Backend 3001, Frontend 3000.
   - [x] 9.6 Abschluss: README überarbeitet, Checkliste `docs/gesamttest.md` (Durchführung mit
     echten Daten durch Blagoj offen; enthält auch Neustart bei offenem Alarm und `Strg + C`)
 - [x] **Deployment:** live unter <https://factorypulse.blagojramadanov.dev> (Commit `c86eb35`).
-  Offen: Gesamttest live, README-Screenshots, optional Step 10.
+  Offen: Gesamttest live, optional Step 10.
 - [ ] **Refactoring (ab 2026-12-20, Branch `refactor-types-components`):** Audit
   ([AUDIT.md](AUDIT.md)), Planungsdokumente in `docs/`, `AGENTS.md`, danach Typen und Komponenten.
-- [ ] **Redesign (ab 2026-12-23, Branch `feat/redesign`):** Schritte 1 bis 4 aus
-  [design/REDESIGN.md](design/REDESIGN.md) sind fertig (Farben, Kopf, Halle mit fünf Maschinen und
-  Förderband). Offen: Schritte 5 bis 7.
+- [x] **Redesign (2026-12-23 bis 2026-12-25, Branch `feat/redesign`):** alle Schritte aus
+  [design/REDESIGN.md](design/REDESIGN.md) sind fertig, auch die README-Screenshots.
 
 Hinweis (Windows): Wenn bei `npm test` alle Testdateien mit `reading 'config'` abbrechen, wurde der
 Ordner mit kleinem `c:` geöffnet. Dann zuerst `cd C:\…\factorypulse\backend` (großes `C:`) ausführen.
@@ -454,7 +456,7 @@ Ordner mit kleinem `c:` geöffnet. Dann zuerst `cd C:\…\factorypulse\backend` 
 ### Abschluss
 
 - Deployment (Backend + Frontend), Zugangsdaten nur als Umgebungsvariablen der Plattform.
-- README fertigstellen (Screenshots, Live-Link).
+- README fertigstellen (Screenshots, Live-Link): erledigt.
 
 ## 6. Arbeitsweise
 
