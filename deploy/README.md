@@ -7,7 +7,7 @@ Browser ──HTTPS──► Vercel Hobby (Dashboard)
    │
    └──HTTPS/WSS──► Render Free: ein Dienst mit Backend + Simulator ──► Supabase Free (PostgreSQL, SSL)
                         ▲
-UptimeRobot ──alle 5 min /api/health (hält den Dienst wach)
+UptimeRobot ──alle 5 min /api/health (soll den Dienst wach halten)
 ```
 
 | Teil | Anbieter | Warum |
@@ -19,7 +19,7 @@ UptimeRobot ──alle 5 min /api/health (hält den Dienst wach)
 
 ## Grenzen des kostenlosen Plans (und wie FactoryPulse damit umgeht)
 
-- **Schlafen:** Render legt einen kostenlosen Dienst nach 15 Minuten ohne eingehende Anfragen schlafen. Das Aufwachen dauert etwa eine Minute. UptimeRobot ruft deshalb alle 5 Minuten `/api/health` auf. Fällt das aus, zeigt das Dashboard „Backend startet …“ und lädt danach von selbst weiter. Während der Dienst schläft, läuft auch der Simulator nicht: Im Verlauf entsteht eine Lücke, die Diagramme zeigen sie ehrlich als Unterbrechung.
+- **Schlafen:** Render legt einen kostenlosen Dienst nach 15 Minuten ohne eingehende Anfragen schlafen. Das Aufwachen dauert etwa eine Minute. Deshalb ruft ein Monitor bei UptimeRobot alle 5 Minuten `/api/health` auf. Eine Garantie ist das nicht: Render kann den Dienst trotzdem neu starten, und ein Aufruf kann ausfallen. Schläft der Dienst, zeigt das Dashboard „Backend startet …“ und lädt danach von selbst weiter. Während der Dienst schläft, läuft auch der Simulator nicht: Im Verlauf entsteht eine Lücke, die Diagramme zeigen sie ehrlich als Unterbrechung.
 - **750 Stunden pro Monat:** Ein dauerhaft laufender Dienst braucht höchstens 744 Stunden (31 Tage). Deshalb laufen Backend und Simulator in **einem** Dienst ([render-start.mjs](render-start.mjs)), und im Render-Konto darf kein weiterer kostenloser Dienst dauerhaft laufen. Sind die Stunden aufgebraucht, hält Render alle kostenlosen Dienste bis zum Monatsende an.
 - **5 GB ausgehende Daten pro Monat:** Ohne hinterlegte Karte hält Render bei Überschreitung alle kostenlosen Dienste bis zum Monatsende an. Ein Dashboard-Tab bekommt jede Sekunde Live-Daten, das wären bei einem Tab, der rund um die Uhr offen ist, grob 1,7 GB im Monat. Deshalb pausiert das Dashboard die Live-Verbindung, wenn der Tab eine Minute im Hintergrund ist, und lädt beim Zurückkommen alles nach.
 - **Neustarts:** Render darf kostenlose Dienste jederzeit neu starten. Beim Herunterfahren bekommt das Backend `SIGTERM` und speichert die laufende Minute. Startet ein Prozess nicht oder stürzt ab, beendet `render-start.mjs` beide, und Render startet den Dienst neu.
@@ -80,6 +80,8 @@ Im [Supabase-Dashboard](https://supabase.com/dashboard) das Projekt öffnen. Ist
 `FRONTEND_URL` auf Render muss genau diese Adresse sein, sonst blockieren CORS und die Herkunftsprüfung das Dashboard.
 
 ## 5. Wachhalten mit UptimeRobot
+
+Für die Live-Version ist der Monitor eingerichtet (Stand 25.12.2026). So wird er angelegt:
 
 1. Bei [UptimeRobot](https://uptimerobot.com) ein kostenloses Konto anlegen.
 2. **New Monitor:** Typ **HTTP(s)**, URL `https://api.factorypulse.blagojramadanov.dev/api/health`, Intervall **5 Minuten**, E-Mail-Benachrichtigung an.

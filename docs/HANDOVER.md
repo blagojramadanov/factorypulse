@@ -382,6 +382,7 @@ Ports: Backend 3001, Frontend 3000.
   cron-job.org, weil cron-job.org nach 30 s abbricht (Aufwachen dauert länger) und UptimeRobot
   „any use“ ohne Karte erlaubt. Am 2026-12-24 trotzdem als zweiter Wecker ausprobiert und am
   2026-12-25 wieder entfernt, weil GitHub ihn zu selten startete, siehe [DECISIONS.md](DECISIONS.md).
+  Stand 2026-12-25: Ein UptimeRobot-Monitor ruft alle 5 min `/api/health` auf.
 - `deploy/render-start.mjs`: startet Backend und Simulator als eigene Prozesse, Simulator an
   `127.0.0.1:$PORT` (Key bleibt auf dem Server). Stoppt einer → beide stoppen, Exit 1 → Render
   startet neu. SIGTERM wird genau einmal weitergegeben (`detached` unter Linux, eigene

@@ -219,7 +219,7 @@ Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen M
 
 ### Veröffentlichung
 
-Die Live-Version unter <https://factorypulse.blagojramadanov.dev> läuft kostenlos: Backend und Simulator gemeinsam auf Render, das Dashboard auf Vercel, die Datenbank bei Supabase. Die Anleitung und die Grenzen der kostenlosen Pläne beschreibt [deploy/README.md](deploy/README.md). Eine Alternative mit eigenem Server steht in [deploy/vps/](deploy/vps/README.md).
+Die Live-Version unter <https://factorypulse.blagojramadanov.dev> läuft kostenlos: Backend und Simulator gemeinsam auf Render, das Dashboard auf Vercel, die Datenbank bei Supabase. Ein UptimeRobot-Monitor ruft alle 5 Minuten `/api/health` auf, damit das Backend seltener einschläft. Die Anleitung und die Grenzen der kostenlosen Pläne beschreibt [deploy/README.md](deploy/README.md). Eine Alternative mit eigenem Server steht in [deploy/vps/](deploy/vps/README.md).
 
 ### Zugangsdaten
 
