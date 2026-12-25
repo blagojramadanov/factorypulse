@@ -30,7 +30,7 @@ Designentscheidung (Minutenwerte, Idempotenz, Hysterese, Transaktionen, OEE …)
 | Dashboard | **Vercel Hobby** | Next.js direkt aus GitHub, eigene Domain mit HTTPS |
 | Backend + Simulator | **Render Free**, ein Dienst | Ohne Karte, WebSockets, eigene Domain. 750 h/Monat reichen für genau einen Dienst, deshalb beide in einem (`deploy/render-start.mjs`) |
 | Datenbank | **Supabase Free** | PostgreSQL mit SSL; Session Pooler (Port 5432) funktioniert über IPv4 |
-| Wachhalten | **UptimeRobot** | Ruft alle 5 min `/api/health` auf, damit Render nicht einschläft |
+| Wachhalten | **UptimeRobot** | Ein Monitor ruft alle 5 min `/api/health` auf, damit Render seltener einschläft. Keine Garantie: Das Backend kann trotzdem schlafen oder neu starten |
 
 Verworfen:
 

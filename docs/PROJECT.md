@@ -39,6 +39,7 @@ Live: <https://factorypulse.blagojramadanov.dev>
 - Keine Benutzeranmeldung: Wer die Seite öffnet, kann Alarme quittieren.
 - Eskalation nur in der App, keine E-Mail oder SMS.
 - Kostenloses Hosting: Das Backend kann schlafen und braucht dann etwa eine Minute zum Aufwachen.
+  Ein UptimeRobot-Monitor ruft alle 5 Minuten `/api/health` auf, damit das seltener passiert.
 
 ## Weiterlesen
 
