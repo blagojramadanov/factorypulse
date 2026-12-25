@@ -1,5 +1,3 @@
-import type { LiveState } from './types';
-
 // German number format: 62.3 becomes "62,3"
 const oneDecimal = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 1,
@@ -57,15 +55,8 @@ export const STATUS_LABELS = {
   running: 'Läuft',
   idle: 'Leerlauf',
   error: 'Störung',
-  none: 'Keine Daten',
+  none: 'Keine Daten', // for example right after a restart of the backend
 } as const;
-
-export type StatusKey = keyof typeof STATUS_LABELS;
-
-// No live data yet (for example right after a restart of the backend) = "none"
-export function getStatusKey(live: LiveState | null): StatusKey {
-  return live?.status ?? 'none';
-}
 
 // Shows only the time for today, and also the date for older data.
 // So an old value is not mistaken for a current one.

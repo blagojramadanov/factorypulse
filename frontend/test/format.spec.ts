@@ -8,8 +8,6 @@ import {
   formatSpeed,
   formatTemperature,
   formatUpdatedAt,
-  getStatusKey,
-  STATUS_LABELS,
 } from '../src/lib/format';
 
 describe('number formats', () => {
@@ -49,21 +47,6 @@ describe('formatDuration', () => {
     [119, '1 min'], // only full minutes
   ])('shows %i seconds as "%s"', (seconds, text) => {
     expect(formatDuration(seconds)).toBe(text);
-  });
-});
-
-describe('status', () => {
-  it.each([
-    ['running', 'Läuft'],
-    ['idle', 'Leerlauf'],
-    ['error', 'Störung'],
-  ] as const)('shows %s as "%s"', (status, label) => {
-    const live = { status, temperature: 60, speed: 12, updatedAt: '2026-12-02T13:00:00Z' };
-    expect(STATUS_LABELS[getStatusKey(live)]).toBe(label);
-  });
-
-  it('shows "Keine Daten" without live data', () => {
-    expect(STATUS_LABELS[getStatusKey(null)]).toBe('Keine Daten');
   });
 });
 

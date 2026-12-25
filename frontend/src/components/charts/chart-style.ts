@@ -19,6 +19,7 @@ export const TIME_AXIS = {
   stroke: 'var(--line)',
   tickLine: false,
   tick: AXIS_TEXT,
+  height: 24,
   minTickGap: 14, // on a narrow screen, times that would touch each other are left out
 } as const;
 

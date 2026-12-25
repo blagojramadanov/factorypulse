@@ -30,7 +30,12 @@ export function FactoryHall({
   const registerDraw = useMachineAnimation(machines, isCurrent, hallRef, closeUp);
 
   return (
-    <div role="group" aria-label="Produktionslinie" className="overflow-x-auto">
+    // The colours of the scrollbar fit the dark hall in light mode, too.
+    <div
+      role="group"
+      aria-label="Produktionslinie"
+      className="overflow-x-auto [scrollbar-color:#3d6f7b_transparent]"
+    >
       <div className="mx-auto max-w-[1700px] min-w-[1080px]">
         {/* role="img": screen readers read the label. The plates say everything in text. */}
         <svg
