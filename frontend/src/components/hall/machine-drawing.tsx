@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RegisterDraw } from '@/hooks/use-machine-animation';
-import { getDrawingClass, MACHINE_WIDTH } from '@/lib/hall';
+import { getDrawingClass, getDrawingId, MACHINE_WIDTH } from '@/lib/hall';
 import type { MachineWithState } from '@/lib/types';
 import { AssemblyRobot } from './machines/assembly-robot';
 import { CncMill } from './machines/cnc-mill';
@@ -46,6 +46,7 @@ export function MachineDrawing({
   return (
     // The click is an extra for the mouse. With the keyboard, the plate below does the same.
     <g
+      id={getDrawingId(machine.id)}
       className={`${onSelect ? 'cursor-pointer' : ''} ${getDrawingClass(machine.live, isHot, isCurrent)}`}
       transform={`translate(${position * MACHINE_WIDTH})`}
       onClick={() => onSelect?.(machine.id)}

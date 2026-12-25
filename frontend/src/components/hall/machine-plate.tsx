@@ -1,14 +1,7 @@
 import { formatTemperature } from '@/lib/format';
 import { getMachineCondition, getTemperatureShare } from '@/lib/hall';
-import type { MachineCondition } from '@/lib/hall';
 import type { MachineWithState } from '@/lib/types';
-
-const DOT_STYLES: Record<MachineCondition['tone'], string> = {
-  running: 'bg-dot-running',
-  idle: 'bg-dot-idle',
-  error: 'bg-dot-error',
-  none: 'bg-dot-none',
-};
+import { StatusDot } from '../status-dot';
 
 interface MachinePlateProps {
   machine: MachineWithState;
@@ -47,10 +40,7 @@ export function MachinePlate({
       <span
         className={`flex items-center gap-1.5 text-sm ${isSelected ? 'text-mute' : 'text-on-hall-mute'}`}
       >
-        <span
-          aria-hidden="true"
-          className={`size-2.25 shrink-0 rounded-full ${DOT_STYLES[condition.tone]}`}
-        />
+        <StatusDot tone={condition.tone} />
         {condition.label}
       </span>
       {/* mt-auto: if a name needs two lines, the temperatures still stand on one line */}

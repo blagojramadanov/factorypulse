@@ -5,10 +5,16 @@ const oneDecimal = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const wholeNumber = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 
 // For numbers whose unit is written elsewhere, for example in a label
 export function formatNumber(value: number): string {
   return oneDecimal.format(value);
+}
+
+// For counted things, always whole numbers: 12500 becomes "12.500"
+export function formatCount(value: number): string {
+  return wholeNumber.format(value);
 }
 
 // Always one decimal place, so the text does not jump around when values change.

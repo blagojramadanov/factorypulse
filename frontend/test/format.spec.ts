@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseBackendUrl } from '../src/lib/config';
 import {
   formatClock,
+  formatCount,
   formatDuration,
   formatPercent,
   formatSpeed,
@@ -103,4 +104,11 @@ describe('parseBackendUrl', () => {
       expect(() => parseBackendUrl(value)).toThrow('frontend/.env.local');
     },
   );
+});
+
+describe('formatCount', () => {
+  it('writes whole numbers with a dot for thousands', () => {
+    expect(formatCount(0)).toBe('0');
+    expect(formatCount(12500)).toBe('12.500');
+  });
 });

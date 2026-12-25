@@ -13,6 +13,7 @@ interface FactoryHallProps {
   isCurrent: boolean; // the live values are up to date
   selectedId: string | undefined;
   onSelect?: (machineId: string) => void; // missing = nothing can be selected yet
+  closeUp: SVGSVGElement | null; // copies a drawing, so the hall also moves while it is visible
 }
 
 // The production hall: one SVG with all machines, and one plate below each machine.
@@ -23,9 +24,10 @@ export function FactoryHall({
   isCurrent,
   selectedId,
   onSelect,
+  closeUp,
 }: FactoryHallProps) {
   const hallRef = useRef<SVGSVGElement>(null);
-  const registerDraw = useMachineAnimation(machines, isCurrent, hallRef);
+  const registerDraw = useMachineAnimation(machines, isCurrent, hallRef, closeUp);
 
   return (
     <div role="group" aria-label="Produktionslinie" className="overflow-x-auto">

@@ -37,7 +37,8 @@ function drawStillPose({ draw, targetRate }: AnimatedDrawing): void {
 export function useMachineAnimation(
   machines: MachineWithState[],
   isCurrent: boolean,
-  hallRef: RefObject<Element | null>, // the loop only runs while this is visible
+  hallRef: RefObject<Element | null>,
+  closeUp: Element | null, // second picture of a machine, null = not on the page (yet)
 ): RegisterDraw {
   const drawingsRef = useRef(new Set<AnimatedDrawing>());
   const reducedMotionRef = useRef(false);
@@ -62,14 +63,14 @@ export function useMachineAnimation(
     });
   }, [machines, isCurrent]);
 
-  // The loop. Starts once, when the hall appears.
+  // The loop. Starts when the hall appears, and again when the close-up is added.
   useEffect(() => {
     const hall = hallRef.current;
     if (!hall) return;
 
     const drawings = drawingsRef.current;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let isHallVisible = false;
+    const visiblePictures = new Set<Element>(); // the hall, the close-up or both
     let frameId = 0;
     let lastTime = 0;
 
@@ -91,18 +92,22 @@ export function useMachineAnimation(
       reducedMotionRef.current = reducedMotion.matches;
       if (reducedMotion.matches) {
         for (const drawing of drawings) drawStillPose(drawing);
-      } else if (isHallVisible && document.visibilityState === 'visible') {
+      } else if (visiblePictures.size > 0 && document.visibilityState === 'visible') {
         lastTime = performance.now();
         frameId = requestAnimationFrame(drawFrame);
       }
     }
 
-    // The browser tells us when the hall is scrolled in or out of view.
+    // The browser tells us when the hall or the close-up is scrolled in or out of view.
     const observer = new IntersectionObserver((entries) => {
-      isHallVisible = entries.at(-1)?.isIntersecting ?? false;
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) visiblePictures.add(target);
+        else visiblePictures.delete(target);
+      }
       updateLoop();
     });
     observer.observe(hall);
+    if (closeUp) observer.observe(closeUp);
     document.addEventListener('visibilitychange', updateLoop);
     reducedMotion.addEventListener('change', updateLoop);
 
@@ -112,7 +117,7 @@ export function useMachineAnimation(
       document.removeEventListener('visibilitychange', updateLoop);
       reducedMotion.removeEventListener('change', updateLoop);
     };
-  }, [hallRef]);
+  }, [hallRef, closeUp]);
 
   return registerDraw;
 }
