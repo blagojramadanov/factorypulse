@@ -1,0 +1,22 @@
+# Dependabot opens pull requests for new versions, once a week.
+# Small updates of one package come together, large ones (major) come alone,
+# because they can change behaviour.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/backend, /frontend, /simulator]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
