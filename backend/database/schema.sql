@@ -56,6 +56,13 @@ CREATE UNIQUE INDEX uq_open_alarm
   ON alarms (machine_id, type)
   WHERE acknowledged_at IS NULL OR cleared_at IS NULL;
 
+-- Speeds up the alarm list: newest first, with a time range and for one machine
+CREATE INDEX idx_alarms_raised
+  ON alarms (raised_at DESC, id DESC);
+
+CREATE INDEX idx_alarms_machine_raised
+  ON alarms (machine_id, raised_at DESC, id DESC);
+
 -- Speeds up the regular check for alarms that must be escalated
 CREATE INDEX idx_alarms_escalation
   ON alarms (next_escalation_at)

@@ -27,7 +27,9 @@ start state, Socket.IO for live changes. The UI is German.
 - `src/components/` – `Dashboard`, small shared parts (`StatusDot`, `PeriodSelect`,
   `ConnectionStatus`) and the hooks for loading data. The hooks move to `hooks/` later (see
   docs/COMPONENTS.md).
-- `src/hooks/` – newer React hooks: animation of the hall, check for current data.
+- `src/components/ui/` – reusable parts without own data: button, fields, pagination, disclosure.
+- `src/hooks/` – newer React hooks: animation of the hall, check for current data, loading on demand
+  (`use-loaded.ts`), filters and page of the alarm list.
 - `src/lib/` – pure functions without React (API calls, formatting, merging live data, chart
   data). New logic goes here first, so it can be tested.
   Also `types.ts` (copy of the backend responses) and `load-state.ts` (states while loading).
@@ -42,6 +44,8 @@ start state, Socket.IO for live changes. The UI is German.
 - UI follows [docs/DESIGN.md](../docs/DESIGN.md). Write Tailwind class names out in full (no
   string building), because Tailwind only finds complete class names.
 - Show every state as text **and** colour. Numbers always have one decimal place (`62,3 °C`).
+- Filters and pages live in the URL (`lib/alarm-filters.ts`), not in a second state.
+- A new external address (API, font, image) must be added to the CSP in `lib/security-headers.ts`.
 - A failed reload never replaces data that is already shown; the status line shows the problem.
 
 <!-- BEGIN:nextjs-agent-rules -->

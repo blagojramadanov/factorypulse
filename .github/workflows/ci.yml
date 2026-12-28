@@ -1,0 +1,49 @@
+# Checks every pull request and every push to main.
+# Needs no secrets: the tests use no real database and no .env file.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read # the checks only read the code
+
+# A new push to the same branch stops the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false # show the problems of all packages, not only the first one
+      matrix:
+        package: [backend, frontend, simulator]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    env:
+      NEXT_PUBLIC_BACKEND_URL: http://localhost:3001 # only for the build of the frontend
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ${{ matrix.package }}/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # The simulator has no lint, tests or build. --if-present skips a missing script.
+      - run: npm run lint --if-present
+      - run: npm test --if-present
+      - run: npm run build --if-present
+      # Only serious findings stop a pull request. Dependabot reports the others.
+      - run: npm audit --audit-level=high

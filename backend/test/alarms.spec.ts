@@ -1,11 +1,12 @@
 import type { AddressInfo } from 'node:net';
-import { Logger, Module, NotFoundException, ValidationPipe } from '@nestjs/common';
+import { Logger, Module, NotFoundException } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { FindOperator } from 'typeorm';
 import type { Repository } from 'typeorm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AlarmWithCounts } from '../src/alarms/alarm-counts.js';
 import type { AlarmEvent } from '../src/alarms/alarm-event.entity.js';
 import {
   acknowledge,
@@ -16,9 +17,11 @@ import {
   ESCALATION_DELAY_MS,
   reactivate,
 } from '../src/alarms/alarm-rules.js';
+import { AlarmQueriesService } from '../src/alarms/alarm-queries.service.js';
 import { Alarm } from '../src/alarms/alarm.entity.js';
 import { AlarmsController } from '../src/alarms/alarms.controller.js';
 import { AlarmsService } from '../src/alarms/alarms.service.js';
+import { setupApp } from '../src/config/setup-app.js';
 import type { LiveGateway } from '../src/live/live.gateway.js';
 import type { MachinesService } from '../src/machines/machines.service.js';
 import type { ReadingDto } from '../src/telemetry/telemetry.dto.js';
@@ -134,8 +137,6 @@ function matchesValue(value: unknown, condition: unknown): boolean {
   switch (condition.type) {
     case 'isNull':
       return value === null;
-    case 'not':
-      return !matchesValue(value, condition.child);
     case 'lessThanOrEqual':
       return value !== null && (value as Date) <= (condition.value as Date);
     default:
@@ -160,7 +161,7 @@ function createFakeDatabase() {
   let alarms: Alarm[] = [];
   let events: AlarmEvent[] = [];
 
-  const insertEvent = vi.fn(async (_entity: unknown, event: Omit<AlarmEvent, 'id' | 'alarm'>) => {
+  const insertEvent = vi.fn(async (_entity: unknown, event: Omit<AlarmEvent, 'id'>) => {
     events.push({ ...event, id: events.length + 1 } as AlarmEvent);
   });
   const findOne = vi.fn(
@@ -170,6 +171,27 @@ function createFakeDatabase() {
     },
   );
 
+  // Stands for the query in addEventCounts(). Like PostgreSQL, it returns the counts as text.
+  function createCountQuery() {
+    let alarmIds: number[] = [];
+    const query = {
+      select: () => query,
+      addSelect: () => query,
+      where: (_sql: string, values: { alarmIds: number[] }) => {
+        alarmIds = values.alarmIds;
+        return query;
+      },
+      groupBy: () => query,
+      getRawMany: async () =>
+        alarmIds.map((alarmId) => {
+          const own = events.filter((event) => event.alarmId === alarmId);
+          const repeats = own.filter((event) => event.eventType === 'REACTIVATED');
+          return { alarmId, eventCount: `${own.length}`, repeatCount: `${repeats.length}` };
+        }),
+    };
+    return query;
+  }
+
   const manager = {
     create: (_entity: unknown, values: Partial<Alarm>) => ({ ...values }),
     findOne,
@@ -178,8 +200,7 @@ function createFakeDatabase() {
       alarms = [...alarms.filter((row) => row.id !== alarm.id), structuredClone(alarm)];
     },
     insert: insertEvent,
-    find: async (_entity: unknown, options: { where: Where }) =>
-      events.filter((event) => matches(event, options.where)),
+    createQueryBuilder: createCountQuery,
   };
 
   const transaction = vi.fn(async (work: (entityManager: typeof manager) => Promise<unknown>) => {
@@ -209,8 +230,8 @@ function createFakeDatabase() {
 
 describe('AlarmsService', () => {
   let database: ReturnType<typeof createFakeDatabase>;
-  const sendAlarmCreated = vi.fn<(alarm: Alarm) => void>();
-  const sendAlarmUpdated = vi.fn<(alarm: Alarm) => void>();
+  const sendAlarmCreated = vi.fn<(alarm: AlarmWithCounts) => void>();
+  const sendAlarmUpdated = vi.fn<(alarm: AlarmWithCounts) => void>();
   let service: AlarmsService;
 
   function createService(): AlarmsService {
@@ -255,9 +276,8 @@ describe('AlarmsService', () => {
       },
     ]);
     expect(sendAlarmCreated).toHaveBeenCalledOnce();
-    expect(sendAlarmCreated.mock.calls[0]?.[0].events).toMatchObject([
-      { alarmId: 1, eventType: 'RAISED', escalationLevel: 1, createdAt: START },
-    ]);
+    expect(sendAlarmCreated.mock.calls[0]?.[0]).toMatchObject({ eventCount: 1, repeatCount: 0 });
+    expect(database.getEventTypes()).toEqual(['RAISED']);
     expect(sendAlarmUpdated).not.toHaveBeenCalled();
   });
 
@@ -296,6 +316,18 @@ describe('AlarmsService', () => {
     expect(sendAlarmUpdated).toHaveBeenCalledTimes(2);
   });
 
+  it('sends only the number of events, never the events themselves', async () => {
+    await measure(85);
+    for (let round = 0; round < 300; round++) {
+      await measure(75);
+      await measure(85);
+    }
+
+    const alarm = sendAlarmUpdated.mock.lastCall?.[0];
+    expect(alarm).toMatchObject({ eventCount: 601, repeatCount: 300 });
+    expect(alarm).not.toHaveProperty('events');
+  });
+
   it.each(['acknowledge first', 'clear first'])(
     'creates a new alarm after the old one is closed (%s)',
     async (order) => {
@@ -326,7 +358,8 @@ describe('AlarmsService', () => {
     const second = await service.acknowledge(1);
 
     expect(second.acknowledgedAt).toEqual(first.acknowledgedAt);
-    expect(second.events.map((event) => event.eventType)).toEqual(['RAISED', 'ACKNOWLEDGED']);
+    expect(second.eventCount).toBe(2);
+    expect(database.getEventTypes()).toEqual(['RAISED', 'ACKNOWLEDGED']);
     expect(sendAlarmUpdated).toHaveBeenCalledOnce();
   });
 
@@ -436,28 +469,6 @@ describe('AlarmsService', () => {
     expect(database.getEventTypes()).toEqual(['RAISED', 'CLEARED']);
   });
 
-  it('separates open and closed alarms', async () => {
-    await measure(85, 'M-01'); // not acknowledged, not cleared
-    await measure(85, 'M-02');
-    await service.acknowledge(2); // only acknowledged
-    await measure(85, 'M-03');
-    await measure(75, 'M-03'); // only cleared
-    await measure(85, 'M-04');
-    await service.acknowledge(4);
-    await measure(75, 'M-04'); // both = closed
-
-    // The fake database does not load relations, so we add an empty list.
-    const find = database.find.getMockImplementation();
-    database.find.mockImplementation(async (options) =>
-      ((await find?.(options)) ?? []).map((alarm) => Object.assign(alarm, { events: [] })),
-    );
-    const { open, closed } = await service.findAll(20);
-
-    expect(open.map((alarm) => alarm.machineId).sort()).toEqual(['M-01', 'M-02', 'M-03']);
-    expect(closed.map((alarm) => alarm.machineId)).toEqual(['M-04']);
-    expect(database.find.mock.calls.at(-1)?.[0]).toMatchObject({ take: 20 });
-  });
-
   it('uses the agreed escalation delay of 2 minutes', () => {
     expect(ESCALATION_DELAY_MS).toBe(120_000);
   });
@@ -465,7 +476,9 @@ describe('AlarmsService', () => {
 
 // ---------- REST API ----------
 
-const findAll = vi.fn(async () => ({ open: [], closed: [] }));
+const findPage = vi.fn(async () => ({ items: [], page: 1, pageSize: 10, total: 0 }));
+const findOpen = vi.fn(async () => []);
+const findEvents = vi.fn(async () => ({ items: [], page: 1, pageSize: 20, total: 0 }));
 const acknowledgeAlarm = vi.fn(async (id: number) => {
   if (id !== 1) throw new NotFoundException('Alarm not found');
   return { id };
@@ -475,7 +488,8 @@ const acknowledgeAlarm = vi.fn(async (id: number) => {
 @Module({
   controllers: [AlarmsController],
   providers: [
-    { provide: AlarmsService, useValue: { findAll, acknowledge: acknowledgeAlarm } },
+    { provide: AlarmsService, useValue: { acknowledge: acknowledgeAlarm } },
+    { provide: AlarmQueriesService, useValue: { findPage, findOpen, findEvents } },
     { provide: ConfigService, useValue: { get: () => 'http://localhost:3000' } },
   ],
 })
@@ -487,11 +501,7 @@ describe('Alarms REST API', () => {
 
   beforeAll(async () => {
     app = await NestFactory.create(AlarmsTestModule, { logger: false });
-    // Same settings as in main.ts
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
-    );
+    setupApp(app, 'http://localhost:3000');
     await app.listen(0, '127.0.0.1'); // 0 = any free port
     const { port } = app.getHttpServer().address() as AddressInfo;
     alarmsUrl = `http://127.0.0.1:${port}/api/alarms`;
@@ -512,41 +522,89 @@ describe('Alarms REST API', () => {
     });
   }
 
-  it.each([
-    ['', 50],
-    ['?limit=1', 1],
-    ['?limit=200', 200],
-  ])('accepts the query "%s"', async (query, limit) => {
-    const response = await fetch(`${alarmsUrl}${query}`);
+  it('uses the first page with 10 alarms if the query is empty', async () => {
+    const response = await fetch(alarmsUrl);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ open: [], closed: [] });
-    expect(findAll).toHaveBeenCalledExactlyOnceWith(limit);
+    expect(await response.json()).toEqual({ items: [], page: 1, pageSize: 10, total: 0 });
+    expect(findPage).toHaveBeenCalledExactlyOnceWith({ page: 1, pageSize: 10 });
   });
 
-  it.each(['?limit=0', '?limit=201', '?limit=abc'])('rejects the query "%s"', async (query) => {
+  it('passes all filters on, with numbers as numbers', async () => {
+    const query =
+      '?page=2&pageSize=50&q=%20Fr%C3%A4se%20&machineId=M-01&level=3&status=closed' +
+      '&from=2026-12-01T00:00:00.000Z&to=2026-12-24T00:00:00.000Z';
+
+    expect((await fetch(`${alarmsUrl}${query}`)).status).toBe(200);
+    expect(findPage).toHaveBeenCalledExactlyOnceWith({
+      page: 2,
+      pageSize: 50,
+      q: 'Fräse', // without the spaces
+      machineId: 'M-01',
+      level: 3,
+      status: 'closed',
+      from: '2026-12-01T00:00:00.000Z',
+      to: '2026-12-24T00:00:00.000Z',
+    });
+  });
+
+  it.each([
+    '?page=0',
+    '?page=1.5',
+    '?pageSize=0',
+    '?pageSize=51', // above the limit
+    '?pageSize=abc',
+    '?level=4',
+    '?status=unknown',
+    '?from=yesterday',
+    '?to=2026-02-30',
+    `?q=${'x'.repeat(51)}`,
+    '?q=a&q=b', // a list instead of a text
+    '?limit=50', // old parameter
+  ])('rejects the query "%s"', async (query) => {
     expect((await fetch(`${alarmsUrl}${query}`)).status).toBe(400);
-    expect(findAll).not.toHaveBeenCalled();
+    expect(findPage).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, 'http://localhost:3000'])('acknowledges with origin %s', async (origin) => {
-    const response = await postAcknowledge('1', origin);
+  it('returns the open alarms', async () => {
+    expect(await (await fetch(`${alarmsUrl}/open`)).json()).toEqual([]);
+    expect(findOpen).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['', { kind: 'main', page: 1, pageSize: 20 }],
+    ['?kind=repeats&page=3&pageSize=50', { kind: 'repeats', page: 3, pageSize: 50 }],
+  ])('returns events for the query "%s"', async (query, expected) => {
+    expect((await fetch(`${alarmsUrl}/7/events${query}`)).status).toBe(200);
+    expect(findEvents).toHaveBeenCalledExactlyOnceWith(7, expected);
+  });
+
+  it.each(['7/events?pageSize=51', '7/events?kind=all', 'abc/events'])(
+    'rejects "%s"',
+    async (path) => {
+      expect((await fetch(`${alarmsUrl}/${path}`)).status).toBe(400);
+      expect(findEvents).not.toHaveBeenCalled();
+    },
+  );
+
+  it('acknowledges with the origin of the dashboard', async () => {
+    const response = await postAcknowledge('1', 'http://localhost:3000');
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: 1 });
   });
 
-  it('rejects other websites without changing anything', async () => {
-    expect((await postAcknowledge('1', 'http://evil.example')).status).toBe(403);
+  it.each([undefined, 'http://evil.example'])('rejects the origin %s', async (origin) => {
+    expect((await postAcknowledge('1', origin)).status).toBe(403);
     expect(acknowledgeAlarm).not.toHaveBeenCalled();
   });
 
   it.each(['abc', '0', '1.5', '2147483648'])('rejects the invalid ID "%s"', async (id) => {
-    expect((await postAcknowledge(id)).status).toBe(400);
+    expect((await postAcknowledge(id, 'http://localhost:3000')).status).toBe(400);
     expect(acknowledgeAlarm).not.toHaveBeenCalled();
   });
 
   it('returns 404 for an unknown alarm', async () => {
-    expect((await postAcknowledge('99')).status).toBe(404);
+    expect((await postAcknowledge('99', 'http://localhost:3000')).status).toBe(404);
   });
 });

@@ -1,15 +1,16 @@
 // No 'use client' needed: this hook is only used by Dashboard, which is already a client component.
 
 import { useEffect, useRef, useState } from 'react';
-import { acknowledgeAlarm, getAlarms, getMachines } from '@/lib/api';
-import { EMPTY_ALARMS, mergeAlarmLists, upsertAlarm } from '@/lib/alarms';
+import { acknowledgeAlarm, getMachines, getOpenAlarms } from '@/lib/api';
+import { applyAlarm, applyRestAnswer, EMPTY_ALARMS } from '@/lib/alarms';
+import type { LiveAlarms } from '@/lib/alarms';
 import { applyMachineUpdates } from '@/lib/live';
 import { withLoadResult, withSlowAnswer } from '@/lib/load-state';
 import type { ConnectionState, LoadResult, LoadState } from '@/lib/load-state';
 import { createRetryTimer } from '@/lib/retry-timer';
 import { createLiveSocket } from '@/lib/socket';
 import type { LiveSocket } from '@/lib/socket';
-import type { Alarm, AlarmLists } from '@/lib/types';
+import type { Alarm } from '@/lib/types';
 import { shouldWaitForWakeUp, SLOW_ANSWER_MS, WAKE_UP_RETRY_MS } from '@/lib/wake-up';
 
 // The live connection is closed when the tab has been in the background this long.
@@ -20,12 +21,18 @@ const PAUSE_AFTER_MS = 60_000;
 // Pause before the alarms are requested again after an error
 const ALARM_RETRY_MS = 5_000;
 
-// Alarms. The lists are kept even before the first REST answer, so a live event
-// that arrives early is not lost (the REST answer is merged with it later).
-export interface AlarmsState {
-  lists: AlarmLists;
+// The open alarms. All other alarms are loaded page by page (see AlarmList).
+export interface AlarmsState extends LiveAlarms {
   loaded: boolean; // the first REST answer has arrived
   failed: boolean; // the last REST request failed
+  changeCount: number; // goes up when any alarm may have changed, so the alarm list reloads
+}
+
+// Applies a live change or the answer to "acknowledge"
+function withAlarm(current: AlarmsState, alarm: Alarm): AlarmsState {
+  const next = applyAlarm(current, alarm);
+  if (next === current) return current; // nothing new
+  return { ...current, ...next, changeCount: current.changeCount + 1 };
 }
 
 // waitingSince = time of the first try. Until WAKE_UP_LIMIT_MS later, a backend
@@ -48,10 +55,13 @@ export function useLiveData() {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [alarms, setAlarms] = useState<AlarmsState>({
-    lists: EMPTY_ALARMS,
+    ...EMPTY_ALARMS,
     loaded: false,
     failed: false,
+    changeCount: 0,
   });
+  // Alarms that changed since the last REST request was sent (see applyRestAnswer)
+  const changesSinceRequest = useRef<Alarm[]>([]);
   // Set by the effect below, used by the "Erneut versuchen" button.
   const restartRef = useRef<() => void>(null);
 
@@ -65,6 +75,7 @@ export function useLiveData() {
     let paused = false; // the live connection is closed on purpose, see below
     const machineRetry = createRetryTimer(); // loads machines and alarms again
     const alarmRetry = createRetryTimer(); // loads only the alarms again
+    let alarmRequest = 0; // number of the newest request for the alarms
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
 
     // Explains the waiting before the first request has timed out (10 s).
@@ -75,19 +86,22 @@ export function useLiveData() {
     }
 
     function loadAlarms(): void {
-      getAlarms().then(
+      // Only the answer to the newest request counts, an older one may be out of date.
+      const request = ++alarmRequest;
+      changesSinceRequest.current = [];
+      getOpenAlarms().then(
         (loaded) => {
-          if (!isCurrent) return;
-          alarmRetry.cancel(); // maybe an older request has failed in the meantime
-          // Per alarm, the version with more events wins (see mergeAlarmLists).
+          if (!isCurrent || request !== alarmRequest) return;
+          const changes = changesSinceRequest.current;
           setAlarms((current) => ({
-            lists: mergeAlarmLists(loaded, current.lists),
+            ...applyRestAnswer(current, loaded, changes),
             loaded: true,
             failed: false,
+            changeCount: current.changeCount + 1, // closed alarms may have changed too
           }));
         },
         () => {
-          if (!isCurrent) return;
+          if (!isCurrent || request !== alarmRequest) return;
           setAlarms((current) => ({ ...current, failed: true })); // keep the shown alarms
           // No own retry if the alarms are requested again anyway: together with the
           // machines, or with the connect after the pause.
@@ -197,7 +211,8 @@ export function useLiveData() {
 
     // A new alarm and a changed alarm are handled the same way.
     function onAlarm(alarm: Alarm): void {
-      setAlarms((current) => ({ ...current, lists: upsertAlarm(current.lists, alarm) }));
+      changesSinceRequest.current.push(alarm);
+      setAlarms((current) => withAlarm(current, alarm));
     }
     socket.on('alarm:created', onAlarm);
     socket.on('alarm:updated', onAlarm);
@@ -221,10 +236,11 @@ export function useLiveData() {
 
   // Throws ApiError with a German message; the alarm list shows it.
   // The answer goes into the list at once, without waiting for the live event.
-  // Both go through upsertAlarm, so the alarm never appears twice.
+  // Both go through withAlarm, so the alarm never appears twice.
   async function acknowledge(alarmId: number): Promise<void> {
     const alarm = await acknowledgeAlarm(alarmId);
-    setAlarms((current) => ({ ...current, lists: upsertAlarm(current.lists, alarm) }));
+    changesSinceRequest.current.push(alarm);
+    setAlarms((current) => withAlarm(current, alarm));
   }
 
   return { state, connection, alarms, retry, acknowledge };

@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { acknowledgeAlarm, ApiError, getMachines, getMetrics, getOee } from '../src/lib/api';
+import {
+  acknowledgeAlarm,
+  ApiError,
+  getAlarmEvents,
+  getAlarmPage,
+  getMachines,
+  getMetrics,
+  getOee,
+  getOpenAlarms,
+} from '../src/lib/api';
 import { ConfigError } from '../src/lib/config';
 
 const machines = [
@@ -153,7 +162,7 @@ describe('getMetrics', () => {
   });
 });
 
-describe('acknowledgeAlarm', () => {
+describe('alarms', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://localhost:3001');
     vi.stubGlobal('fetch', fetchMock);
@@ -163,6 +172,18 @@ describe('acknowledgeAlarm', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [() => getOpenAlarms(), '/api/alarms/open'],
+    [() => getAlarmPage('page=2&status=closed'), '/api/alarms?page=2&status=closed'],
+    [() => getAlarmEvents(7, 'repeats', 3), '/api/alarms/7/events?kind=repeats&page=3'],
+  ])('loads alarms and events from the right address (%#)', async (load, path) => {
+    fetchMock.mockResolvedValue(Response.json([]));
+
+    await load();
+    const [url] = fetchMock.mock.calls[0] ?? [];
+    expect((url as URL).href).toBe(`http://localhost:3001${path}`);
   });
 
   it('sends a POST request for the alarm and returns the changed alarm', async () => {
@@ -178,6 +199,7 @@ describe('acknowledgeAlarm', () => {
   it.each([
     [403, /nicht erlaubt/],
     [404, /gibt es nicht mehr/],
+    [429, /Zu viele Anfragen/],
     [500, /HTTP 500/],
   ])('shows a clear message for HTTP %i', async (status, message) => {
     fetchMock.mockResolvedValue(new Response('error', { status }));

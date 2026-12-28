@@ -1,12 +1,12 @@
 'use client'; // runs in the browser, because it loads data and has state
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useIsCurrent } from '@/hooks/use-is-current';
 import { getHotMachineIds } from '@/lib/alarms';
 import { getHeadline, getNewestUpdate, getTotalSpeed, WAITING_MACHINES } from '@/lib/hall';
 import { getShownConnection } from '@/lib/load-state';
 import type { LoadState } from '@/lib/load-state';
-import { ClosedAlarms } from './alarms/closed-alarms';
+import { AlarmList } from './alarms/alarm-list';
 import { OpenAlarms } from './alarms/open-alarms';
 import { DashboardHeader } from './dashboard/dashboard-header';
 import { LoadMessage } from './dashboard/load-message';
@@ -58,7 +58,7 @@ export function Dashboard() {
   const isCurrent = hasNewValues && !isConnectionLost;
 
   const machineNames = new Map(machines.map((machine) => [machine.id, machine.name]));
-  const hotMachineIds = getHotMachineIds(alarms.lists);
+  const hotMachineIds = getHotMachineIds(alarms.open);
 
   return (
     <>
@@ -69,7 +69,7 @@ export function Dashboard() {
           <ProductionSummary
             headline={getPageHeadline(state, isCurrent)}
             partsPerMinute={isCurrent ? getTotalSpeed(machines) : null}
-            openAlarmCount={alarms.loaded ? alarms.lists.open.length : null}
+            openAlarmCount={alarms.loaded ? alarms.open.length : null}
           />
         </div>
         {hallMachines.length > 0 && (
@@ -108,7 +108,14 @@ export function Dashboard() {
               onAcknowledge={acknowledge}
             />
 
-            <ClosedAlarms alarms={alarms} machineNames={machineNames} now={state.receivedAt} />
+            {/* Next.js asks for Suspense around everything that reads the address of the page. */}
+            <Suspense>
+              <AlarmList
+                changeCount={alarms.changeCount}
+                machineNames={machineNames}
+                now={state.receivedAt}
+              />
+            </Suspense>
           </>
         )}
       </main>

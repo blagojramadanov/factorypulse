@@ -46,7 +46,7 @@ export interface MetricPoint {
   scrapParts: number;
 }
 
-// Alarms (backend: src/alarms/alarm.entity.ts, alarm-event.entity.ts, alarm-rules.ts).
+// Alarms (backend: src/alarms/alarm-counts.ts, alarm-event.entity.ts, alarm-rules.ts).
 // An alarm is closed only when it is acknowledged AND cleared.
 export type AlarmEventType = 'RAISED' | 'ESCALATED' | 'ACKNOWLEDGED' | 'CLEARED' | 'REACTIVATED';
 
@@ -59,6 +59,7 @@ export interface AlarmEvent {
   createdAt: string; // ISO format
 }
 
+// The events are not part of the alarm. They are loaded on demand.
 export interface Alarm {
   id: number;
   machineId: string;
@@ -70,13 +71,19 @@ export interface Alarm {
   nextEscalationAt: string | null; // null = no further escalation
   acknowledgedAt: string | null; // a person has seen it
   clearedAt: string | null; // the machine is cool again
-  events: AlarmEvent[]; // oldest first
+  eventCount: number; // grows with every change, so a higher number is a newer version
+  repeatCount: number; // how often the machine became too hot again
 }
 
-// GET /api/alarms: all open alarms and the newest closed ones, newest first
-export interface AlarmLists {
-  open: Alarm[];
-  closed: Alarm[];
+// main = raised, escalated, acknowledged. repeats = cooled down, too hot again.
+export type AlarmEventKind = 'main' | 'repeats';
+
+// One page of a longer list (backend: src/config/page.ts)
+export interface Page<T> {
+  items: T[];
+  page: number; // starts at 1
+  pageSize: number;
+  total: number; // entries on all pages together
 }
 
 // One entry of GET /api/machines (backend: src/machines/machines.controller.ts)

@@ -43,7 +43,7 @@ factorypulse/
 │   ├── database/
 │   │   ├── schema.sql        Tabellen machines, machine_metrics, alarms, alarm_events
 │   │   ├── seed.sql          die 5 Maschinen
-│   │   └── migrations/001_add_summary_id.sql
+│   │   └── migrations/       001 summary_id, 002 Indizes für die Alarmliste
 │   ├── src/
 │   │   ├── main.ts           Prefix /api, ValidationPipe, CORS, Socket.IO-Adapter, Shutdown-Hooks
 │   │   ├── app.module.ts
@@ -144,7 +144,7 @@ Ports: Backend 3001, Frontend 3000.
   Abkühlen weiter. Nach einem langen Ausfall nur **eine** Stufe pro Prüfung, danach wieder 2 Minuten.
   Reaktivieren behält Stufe und Zeitpunkt. Die Uhrzeit kommt immer vom Backend, nicht von der DB.
 - `GET /api/alarms` liefert `{ open, closed }` mit Verlauf; `limit` (1–200, Standard 50) gilt nur
-  für geschlossene Alarme.
+  für geschlossene Alarme. **Seit 2026-12-28 anders**, siehe „Alarmliste mit Seiten und Filtern“.
 - `OriginGuard` schützt das Quittieren: CORS verhindert nur das Lesen der Antwort, ein einfacher POST
   einer fremden Website käme trotzdem an. Gleiche Regel wie bei Socket.IO, kein Ersatz für eine
   Anmeldung.
@@ -313,6 +313,8 @@ Ports: Backend 3001, Frontend 3000.
 
 ### Alarmliste und Quittieren (9.5)
 
+Stand Anfang Dezember. Was sich seitdem geändert hat, steht unter „Alarmliste mit Seiten und Filtern“.
+
 - `useLiveData()` (`components/use-live-data.ts`): die ganze Live-Logik aus 9.2 (unverändert)
   plus Alarme. `Dashboard` ordnet nur noch die Bereiche an.
 - `GET /api/alarms` beim Start und nach jedem `connect`; `alarm:created`/`alarm:updated` live.
@@ -400,6 +402,29 @@ Ports: Backend 3001, Frontend 3000.
 - Geprüft: Frontend Prettier, Typecheck, Lint, 75 Tests, Build; Backend Typecheck, Lint,
   127 Tests, Build; Simulator Typecheck.
 
+### Alarmliste mit Seiten und Filtern, Schutz, CI (2026-12-28)
+
+Anlass: Review durch einen erfahrenen Entwickler.
+
+- **Gemessen (live):** 5 offene Alarme mit je 548–648 Events, `GET /api/alarms` 488 KB. Pro Alarm nur
+  3 wichtige Events (1 RAISED, 2 ESCALATED), der Rest Paare aus CLEARED und REACTIVATED. Ursache: seit
+  dem 23.12. nicht quittiert, der Simulator überhitzt jede Maschine etwa alle 10 Minuten wirklich.
+- **Entscheidung (Blagoj): beim Lesen zusammenfassen.** Nichts gelöscht, keine Regel geändert.
+- `Alarm` hat `eventCount` und `repeatCount` statt `events`. Gezählt wird in derselben Transaktion.
+  Der höhere `eventCount` ist die neuere Version (vorher: die längere Event-Liste).
+- `AlarmQueriesService` liest, `AlarmsService` ändert. Höchstens 50 Einträge pro Seite.
+- Offene Alarme im Frontend: Die REST-Antwort gilt. Nur Änderungen, die nach dem Absenden der Anfrage
+  live ankamen, werden noch einmal angewendet. Geschlossene Alarme merkt sich `closedIds`, damit ein
+  verspätetes Event sie nicht wieder öffnet.
+- „Offene Alarme“ ist bewusst ohne Filter: Ein Filter darf nie einen aktiven Alarm verstecken.
+- **Quittieren (Entscheidung Blagoj):** `Origin` ist Pflicht, 10 Anfragen pro Minute und IP. Eine PIN
+  wäre für Besucher der Demo ein zusätzlicher Schritt.
+- `deploy/render-start.mjs` setzt `CLIENT_IP_HEADER=cf-connecting-ip`, in Render ist nichts einzustellen.
+- Migration `002_add_alarm_list_indexes.sql`: zwei Indizes, führt Blagoj in Supabase aus. Der Code
+  funktioniert auch ohne sie.
+- Geprüft: alle automatischen Tests, einmalig echtes SQL in PGlite, Dashboard in Chrome (auch 390 px
+  breit) mit einem lokalen Test-Backend. Kein Docker, keine Änderung an TLS.
+
 ### Weitere Entscheidungen
 
 - `synchronize: false`: Tabellen kommen nur aus `schema.sql`/Migrationen, TypeORM ändert nichts.
@@ -438,6 +463,7 @@ Ports: Backend 3001, Frontend 3000.
   ([AUDIT.md](AUDIT.md)), Planungsdokumente in `docs/`, `AGENTS.md`, danach Typen und Komponenten.
 - [x] **Redesign (2026-12-23 bis 2026-12-25, Branch `feat/redesign`):** alle Schritte aus
   [design/REDESIGN.md](design/REDESIGN.md) sind fertig, auch die README-Screenshots.
+- [x] **Review (2026-12-28, Branch `feat/alarm-review`):** Alarmliste, Rate-Limit, Header, CI.
 
 Hinweis (Windows): Wenn bei `npm test` alle Testdateien mit `reading 'config'` abbrechen, wurde der
 Ordner mit kleinem `c:` geöffnet. Dann zuerst `cd C:\…\factorypulse\backend` (großes `C:`) ausführen.

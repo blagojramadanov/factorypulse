@@ -11,6 +11,9 @@ export interface Env {
   DATABASE_CA_PATH: string;
   TELEMETRY_API_KEY: string;
   FRONTEND_URL: string;
+  // Header in which our proxy writes the address of the visitor (for the rate limit).
+  // undefined = no proxy, the address of the connection is used.
+  CLIENT_IP_HEADER: string | undefined;
 }
 
 const MIN_API_KEY_LENGTH = 32;
@@ -58,6 +61,11 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     problems.push('FRONTEND_URL must be a URL that starts with http:// or https://.');
   }
 
+  const clientIpHeader = read('CLIENT_IP_HEADER').toLowerCase() || undefined; // optional
+  if (clientIpHeader !== undefined && !/^[a-z-]+$/.test(clientIpHeader)) {
+    problems.push('CLIENT_IP_HEADER must be a header name such as cf-connecting-ip, or be empty.');
+  }
+
   if (problems.length > 0) {
     throw new Error(`Invalid settings (see .env.example):\n- ${problems.join('\n- ')}`);
   }
@@ -70,6 +78,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     TELEMETRY_API_KEY: apiKey,
     // Browsers send the origin without a path or a slash at the end.
     FRONTEND_URL: new URL(frontendUrl).origin,
+    CLIENT_IP_HEADER: clientIpHeader,
   };
 }
 

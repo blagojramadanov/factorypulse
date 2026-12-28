@@ -24,7 +24,9 @@ page.tsx (Server, nur Rahmen)
     │   ├── OeeSection → OeeFactor
     │   └── HistoryCharts → TemperatureChart, SpeedChart (je mit ChartLegend), MetricsTable
     ├── OpenAlarms → OpenAlarmCard → EscalationSteps, AlarmHistory
-    └── ClosedAlarms → ClosedAlarmRow → AlarmHistory
+    └── AlarmList → AlarmFilterBar, AlarmTable → AlarmRow → AlarmHistory, Pagination
+
+AlarmHistory → Disclosure → AlarmRepeats → Pagination
 ```
 
 ## Dashboard (`components/dashboard/`)
@@ -78,9 +80,23 @@ werden sie erst beim restlichen Refactoring (siehe unten).
 | `OpenAlarms` | `alarms`, `machineNames`, `now`, `onAcknowledge` | Abschnitt „Offene Alarme“ mit Lade-, Fehler- und Leerzustand |
 | `OpenAlarmCard` | `alarm`, `machineName`, `now`, `onAcknowledge` | Ein offener Alarm mit Status, Hinweis und Quittieren-Button |
 | `EscalationSteps` | `alarm`, `now` | Die drei Stufen und die Zeit bis zur nächsten |
-| `ClosedAlarms` | `alarms`, `machineNames`, `now` | Tabelle der geschlossenen Alarme, zuerst die neuesten 8, auf Wunsch alle |
-| `ClosedAlarmRow` | `alarm`, `machineName`, `now` | Eine Zeile der Tabelle, öffnet auf Klick den Verlauf darunter |
-| `AlarmHistory` | `events`, `now` | Liste mit allem, was mit dem Alarm passiert ist (`alarm_events`) |
+| `AlarmList` | `changeCount`, `machineNames`, `now` | Abschnitt „Alarmliste“ mit Filtern, Tabelle, Seiten, Lade-, Fehler- und Leerzustand |
+| `AlarmFilterBar` | `filters`, `machineNames`, `onChange`, `onReset` | Suche (wartet 400 ms), Maschine, Stufe, Status, Zeitraum und „Zurücksetzen“ |
+| `AlarmTable` | `alarms`, `machineNames`, `now` | Tabelle mit einer Seite Alarme |
+| `AlarmRow` | `alarm`, `machineName`, `now` | Eine Zeile der Tabelle, öffnet auf Klick den Verlauf darunter |
+| `AlarmHistory` | `alarm`, `now` | Lädt die wichtigen Ereignisse. Wiederholungen stehen in einer Zeile („299-mal wieder zu heiß geworden“) |
+| `AlarmRepeats` | `alarm`, `now` | Die einzelnen Wiederholungen, seitenweise, neueste zuerst |
+
+## Allgemeine Bausteine (`components/ui/`)
+
+| Komponente | Props | Aufgabe |
+|---|---|---|
+| `Button` | `children`, `onClick`, `isDisabled?`, `label?` | Einfacher Button mit Rand |
+| `TextField` | `label`, `value`, `onChange`, `type?`, `placeholder?`, `maxLength?`, `min?`, `max?` | Eingabefeld für Text oder Datum |
+| `SelectField<T>` | `label`, `value`, `options`, `onChange` | Auswahlliste, `T` sind die erlaubten Werte |
+| `Pagination` | `label`, `page`, `pageSize`, `total`, `onChange` | „Zurück“, „Seite 2 von 5“, „Weiter“; bei nur einer Seite nichts |
+| `Disclosure` | `label`, `children` | Aufklappen. Der Inhalt entsteht erst beim Öffnen und lädt erst dann |
+| `LoadError` | `text`, `onRetry` | Meldung mit „Erneut versuchen“ |
 
 ## Diagramme (`components/charts/`)
 
@@ -100,6 +116,9 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | Hook | Rückgabe | Aufgabe |
 |---|---|---|
 | `useLiveData()` | Maschinen, Verbindung, Alarme, `retry()`, `acknowledge(id)` | REST beim Start und nach jedem Verbinden, Socket.IO-Events, Aufwachen des Backends, neuer Versuch für die Alarme nach 5 s, Pause im Hintergrund-Tab |
+| `useAlarmView()` (in `hooks/`) | Filter, Seite, `setFilters()`, `setPage()`, `reset()` | Die Adresse der Seite ist der einzige Ort für Filter und Seite |
+| `useAlarmPage(view, changeCount, setPage)` (in `hooks/`) | `Loaded<Page<Alarm>>` | Lädt eine Seite der Alarmliste, nach Live-Änderungen dieselbe Seite neu. Gibt es die Seite nicht mehr, geht es zur letzten |
+| `useLoaded(load, version)` (in `hooks/`) | `Loaded<T>` | Gemeinsame Logik für Daten auf Abruf: alte Daten bleiben beim Laden sichtbar, späte Antworten werden ignoriert |
 | `useOee(minutes)` | OEE aller Maschinen | Jede Minute neu |
 | `usePeriodicLoad(key, load)` | `PeriodicResult<T>` | Gemeinsame Logik: sofort laden, alle 60 s neu, nach Fehler nach 10 s, nicht im Hintergrund |
 | `useIsCurrent(newestUpdate)` (neu, in `hooks/`) | `boolean` | `false`, wenn 10 s lang keine neuen Werte kamen, zum Beispiel weil nur der Simulator steht |
@@ -125,14 +144,16 @@ Eine Auswahlliste für die Maschine gibt es nicht mehr: Man wählt sie in der Ha
 | `wake-up.ts` | Zeiten für das Aufwachen des Backends (3 s, 5 s, 2 min) und die Regel, wie lange gewartet wird |
 | `retry-timer.ts` | Timer für „später erneut versuchen“, der immer nur einmal wartet |
 | `hall.ts` | Platzhalter für die wartende Halle, Schlagzeile, Teile pro Minute, Text und Farbe zum Zustand einer Maschine, Länge des Temperaturbalkens, Geschwindigkeit und CSS-Klassen der Zeichnung |
-| `alarms.ts` | Alarmlisten zusammenführen, Texte zu Stufe, Verlauf und Hinweis, Zeit bis zur nächsten Stufe (`getEscalationProgress`) |
+| `alarms.ts` | Live-Änderungen und REST-Antwort der offenen Alarme zusammenführen, Texte zu Stufe, Status, Verlauf und Hinweis, Zeit bis zur nächsten Stufe (`getEscalationProgress`) |
+| `alarm-filters.ts` | Filter der Alarmliste: aus der Adresse lesen, in die Adresse und in die Anfrage an das Backend schreiben |
+| `pagination.ts` | Anzahl der Seiten |
+| `security-headers.ts` | Sicherheits-Header für `next.config.ts` |
 | `chart-data.ts` | Diagrammpunkte mit Lücken, Zeitraum, runde Werte für beide Achsen |
 | `robot-arm.ts` | Winkel der beiden Armgelenke zu einem Zielpunkt, Ablauf des Montageroboters (Arm, Greifer, sichtbare Kappen) |
 | `motion.ts` | Helfer für Bewegung: überblenden, weich anfahren, `advanceMotion()` (ein Schritt der Animation), Flugbahn der Späne |
 
 ## Restliches Refactoring (nicht Teil des Redesigns)
 
-- Allgemeine Bausteine in `components/ui/`: `Badge`, `Button`, `Card`, `Notice`, `MessageBox`,
-  `ValueRow` (siehe [AUDIT.md](AUDIT.md), I12 bis I16).
+- Weitere Bausteine in `components/ui/`: `Notice`, `MessageBox` (siehe [AUDIT.md](AUDIT.md), I12 bis I16).
 - Vorhandene Hooks nach `hooks/` und Typen nach `types/` verschieben (I3, I10).
 - `loadMachines()` aus `useLiveData` nach `lib/` herauslösen (`withLoadResult()` liegt schon dort).
