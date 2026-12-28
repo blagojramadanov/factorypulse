@@ -7,6 +7,7 @@ import { createDatabaseOptions } from './config/database.js';
 import { validateEnv } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { OeeModule } from './oee/oee.module.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
 @Module({
@@ -18,6 +19,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
       useFactory: createDatabaseOptions,
     }),
     ScheduleModule.forRoot(), // needed for @Interval()
+    RateLimitModule,
     HealthModule,
     AlarmsModule,
     OeeModule,

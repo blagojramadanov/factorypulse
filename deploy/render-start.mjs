@@ -19,7 +19,11 @@ const root = fileURLToPath(new URL('..', import.meta.url)); // repository folder
 const port = process.env.PORT || '3001'; // Render sets PORT itself
 
 const processes = [
-  start('backend', ['dist/main.js'], new URL('../backend/', import.meta.url), {}),
+  start('backend', ['dist/main.js'], new URL('../backend/', import.meta.url), {
+    // Render's traffic comes through Cloudflare, which writes the address of the visitor
+    // into this header and overwrites a faked value. The rate limit needs it.
+    CLIENT_IP_HEADER: 'cf-connecting-ip',
+  }),
   start('simulator', ['src/index.ts'], new URL('../simulator/', import.meta.url), {
     // The backend listens on all addresses, so 127.0.0.1 reaches it on the same machine.
     BACKEND_URL: `http://127.0.0.1:${port}`,

@@ -34,6 +34,15 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...validEnv, HOST: 'my server' })).toThrow('HOST');
   });
 
+  it('reads the optional header with the address of the visitor', () => {
+    expect(validateEnv(validEnv).CLIENT_IP_HEADER).toBeUndefined();
+    const env = { ...validEnv, CLIENT_IP_HEADER: 'CF-Connecting-IP' };
+    expect(validateEnv(env).CLIENT_IP_HEADER).toBe('cf-connecting-ip'); // as in Node.js
+    expect(() => validateEnv({ ...validEnv, CLIENT_IP_HEADER: 'my header' })).toThrow(
+      'CLIENT_IP_HEADER',
+    );
+  });
+
   it('reports all missing settings at once', () => {
     expect(() => validateEnv({})).toThrow(
       /DATABASE_URL[\s\S]*DATABASE_CA_PATH[\s\S]*TELEMETRY_API_KEY[\s\S]*FRONTEND_URL/,
