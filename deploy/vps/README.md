@@ -73,6 +73,7 @@ Werte in `backend/.env` auf dem Server:
 | `DATABASE_URL` | Session Pooler von Supabase (wie lokal) |
 | `TELEMETRY_API_KEY` | **neuen** Zufallswert erzeugen (Befehl siehe Haupt-README), nicht den lokalen wiederverwenden |
 | `FRONTEND_URL` | `https://<name>.vercel.app` |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` (setzt Caddy, für das Rate-Limit pro Besucher) |
 
 ## 5. Simulator einrichten
 

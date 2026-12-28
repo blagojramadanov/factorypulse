@@ -21,6 +21,7 @@ Designentscheidung (Minutenwerte, Idempotenz, Hysterese, Transaktionen, OEE …)
 | **Tailwind CSS** | Stile direkt an der Komponente, einheitliche Abstände und Farben | Eigene CSS-Dateien |
 | **Recharts** | Liniendiagramme mit wenig Code, Lücken darstellbar | Chart.js, D3 |
 | **Vitest** | Schnell, funktioniert mit ES-Modulen und TypeScript ohne Umwege | Jest |
+| **@nestjs/throttler, helmet** | Rate-Limit und Sicherheits-Header mit verbreiteten Paketen statt selbst gebaut | Eigene Zähler und Header |
 | **oxlint** | Sehr schnell, prüft auch nicht abgewartete Promises und Hook-Regeln | ESLint |
 
 ## Hosting (kostenlos, ohne Kreditkarte)
@@ -43,11 +44,23 @@ Verworfen:
   Außerdem erlauben die Nutzungsbedingungen Actions nur für Entwicklung, Test, Deployment und
   Veröffentlichung des Projekts. Reines Wachhalten ist ein Grenzfall.
 
+## Alarmliste
+
+| Wahl | Warum | Alternative, die es nicht wurde |
+|---|---|---|
+| **Wiederholungen beim Lesen zusammenfassen** | Der Verlauf bleibt vollständig, keine Regel ändert sich | Nur noch zählen (Zeitpunkte gehen verloren), Alarme von selbst schließen (dann fiele niemandem auf, dass keiner quittiert) |
+| **Seiten mit Nummern** (`page`, `pageSize`) | Einfach, „Seite 2 von 5“ ist möglich | Cursor: schneller bei sehr vielen Zeilen, hier nicht nötig |
+| **Filter im Backend, Zustand in der Adresse** | Kleine Antworten, Link lässt sich teilen, Neuladen behält alles | Alles laden und im Browser filtern |
+| **Textsuche über die Maschinen im Speicher** | Es gibt nur fünf Maschinen; kein langsames `LIKE` in der Datenbank | Volltextsuche in PostgreSQL |
+| **Nach Live-Änderungen dieselbe Seite neu laden** | Immer richtig, auch mit Filtern | Zeilen im Browser einsortieren (Filterregeln doppelt) |
+
 ## Sicherheit
 
 - Telemetrie nur mit API-Key (`x-api-key`), verglichen mit `timingSafeEqual`.
 - CORS und eine eigene Prüfung des `Origin`-Headers (REST-Quittieren und Socket.IO): nur das
-  Dashboard darf im Browser zugreifen. Das ersetzt keine Anmeldung.
+  Dashboard darf im Browser zugreifen. Beim Quittieren muss der Header da sein. Das ersetzt keine
+  Anmeldung.
+- Rate-Limit pro IP-Adresse, Sicherheits-Header und Grenzen: [SECURITY.md](../SECURITY.md).
 - Datenbank mit SSL und geprüftem Zertifikat. RLS ist an, ohne Policies: Die öffentliche
   Supabase-API kommt nicht an die Daten.
 - Geheimnisse nur in `.env` bzw. in den Umgebungsvariablen der Plattform.

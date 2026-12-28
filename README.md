@@ -32,6 +32,7 @@ FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simuli
 - [x] Dashboard mit OEE, Verlaufsdiagrammen und Alarmen
 - [x] Animierte Produktionshalle, die sich nach den Live-Daten bewegt
 - [x] Veröffentlichung (Deployment) mit Live-Link: <https://factorypulse.blagojramadanov.dev>
+- [x] Alarmliste mit Filtern und Seiten, Rate-Limit, Sicherheits-Header und CI
 - [ ] Optional: KI-gestützter Schichtbericht
 
 ## Dashboard
@@ -43,7 +44,8 @@ FactoryPulse ist ein kleines Dashboard zur Produktionsüberwachung. Fünf simuli
 - **Aufwachen des Backends:** Die Live-Version läuft kostenlos und kann schlafen. Antwortet das Backend nicht, zeigt das Dashboard nach drei Sekunden „Backend startet …“ und eine stehende Halle ohne Werte. Es versucht es bis zu zwei Minuten lang von selbst weiter, statt sofort einen Fehler zu melden.
 - **OEE:** Für die gewählte Maschine stehen dort OEE, Verfügbarkeit, Leistung und Qualität für die letzte Stunde oder die letzten 8 oder 24 Stunden. Die Datenbasis zeigt, wie viele Minuten Daten dahinterstehen.
 - **Verlauf:** Zwei Diagramme für denselben Zeitraum: Temperatur mit Alarmgrenze und Geschwindigkeit mit Idealrate, pro Minute. Fehlen Daten, bricht die Linie ab, statt die Lücke zu überbrücken. Alle Werte gibt es auch als Tabelle.
-- **Alarme:** Offene Alarme zeigen die drei Eskalationsstufen, den nächsten Eskalationszeitpunkt und den Verlauf. Sie lassen sich direkt quittieren. In der Halle hat die betroffene Maschine ein rotes Licht und Rauch, auf ihrem Schild steht „zu heiß“. Geschlossene Alarme stehen darunter in einer Tabelle.
+- **Alarme:** Offene Alarme zeigen die drei Eskalationsstufen, den nächsten Eskalationszeitpunkt und den Verlauf. Sie lassen sich direkt quittieren. In der Halle hat die betroffene Maschine ein rotes Licht und Rauch, auf ihrem Schild steht „zu heiß“.
+- **Alarmliste:** Alle Alarme lassen sich nach Text, Maschine, Stufe, Status und Zeitraum filtern und seitenweise ansehen. Die Filter stehen in der Adresse der Seite und bleiben beim Neuladen erhalten. Live-Änderungen laden dieselbe Seite mit denselben Filtern neu.
 - **Barrierearm:** Status wird immer als Text und Farbe angezeigt. Alles lässt sich mit der Tastatur bedienen. Helle und dunkle Ansicht folgen der Einstellung des Geräts.
 
 ## Architektur
@@ -71,6 +73,7 @@ Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes hat ei
 - **Hysterese:** Ein Alarm gilt erst 5 °C unter der Grenze als behoben, damit Messschwankungen ihn nicht ständig ein- und ausschalten.
 - **REST für den Anfangszustand, Socket.IO für Änderungen:** Nach einem Verbindungsabbruch lädt das Dashboard den Stand per REST neu, weil Live-Ereignisse in der Zwischenzeit verloren gehen.
 - **Der neuere Wert gewinnt:** Kommen Daten über REST und Socket.IO in ungünstiger Reihenfolge an, entscheidet der Zeitstempel des Servers bzw. bei Alarmen die Anzahl der Verlaufseinträge, nicht die Ankunftszeit.
+- **Verlauf nur bei Bedarf:** Ein offener Alarm, den niemand quittiert, sammelt Hunderte Einträge „abgekühlt“ und „wieder zu heiß“. Das Dashboard bekommt deshalb nur die Anzahl, zeigt die wichtigen Ereignisse und fasst die Wiederholungen in einer Zeile zusammen. Gespeichert bleibt alles.
 - **Herkunftsprüfung:** Nur die eingetragene Dashboard-Adresse darf im Browser Daten lesen und Alarme quittieren. Das ersetzt keine Anmeldung (siehe „Bewusste Grenzen“).
 
 ## Schnittstellen für das Dashboard
@@ -82,13 +85,15 @@ Die Teilprojekte liegen in einem gemeinsamen Repository (Monorepo). Jedes hat ei
 | `GET /api/machines` | Stammdaten und letzter Zustand aller Maschinen (`live` ist `null`, solange seit dem Start des Backends keine Daten empfangen wurden) |
 | `GET /api/machines/:id/metrics?minutes=60` | Gespeicherte Werte der letzten abgeschlossenen Minuten (1 bis 1440, Standard: 60) |
 | Socket.IO-Event `machine:update` | Liste der geänderten Maschinen mit Status, Temperatur, Geschwindigkeit und Zeitpunkt, höchstens einmal pro Sekunde |
-| `GET /api/alarms?limit=50` | Alle offenen und die neuesten geschlossenen Alarme, jeweils mit Verlauf (`limit` gilt nur für geschlossene Alarme: 1 bis 200, Standard: 50) |
-| `POST /api/alarms/:id/acknowledge` | Quittiert einen Alarm. Eine wiederholte Anfrage ändert nichts. |
-| Socket.IO-Events `alarm:created` und `alarm:updated` | Neuer oder geänderter Alarm mit Verlauf |
+| `GET /api/alarms/open` | Alle offenen Alarme, höchstens einer pro Maschine |
+| `GET /api/alarms?page=1&pageSize=10` | Eine Seite der Alarmliste, neueste zuerst, mit Gesamtzahl (`pageSize`: 1 bis 50). Filter: `q` (Maschine oder Alarmnummer), `machineId`, `level` (1 bis 3), `status` (`open`, `unacknowledged`, `acknowledged`, `closed`), `from` und `to` (Zeitpunkt des Auslösens) |
+| `GET /api/alarms/:id/events?kind=main` | Verlauf eines Alarms, seitenweise. `main`: ausgelöst, eskaliert, quittiert. `repeats`: abgekühlt und wieder zu heiß |
+| `POST /api/alarms/:id/acknowledge` | Quittiert einen Alarm, nur vom Dashboard aus (Header `Origin`). Eine wiederholte Anfrage ändert nichts. |
+| Socket.IO-Events `alarm:created` und `alarm:updated` | Neuer oder geänderter Alarm mit der Anzahl seiner Ereignisse, ohne den Verlauf |
 | `GET /api/oee?minutes=480` | OEE aller Maschinen für die letzten abgeschlossenen Minuten (1 bis 1440, Standard: 480, also 8 Stunden) |
 | `GET /api/machines/:id/oee?minutes=480` | OEE einer Maschine, mit denselben Werten |
 
-Im Browser kann nur die in `FRONTEND_URL` eingetragene Website auf diese Daten zugreifen und Alarme quittieren. Das ersetzt keine Benutzeranmeldung, da Programme außerhalb des Browsers die Schnittstellen weiterhin nutzen können.
+Im Browser kann nur die in `FRONTEND_URL` eingetragene Website auf diese Daten zugreifen und Alarme quittieren. Das ersetzt keine Benutzeranmeldung, da Programme außerhalb des Browsers die Schnittstellen weiterhin nutzen können. Pro IP-Adresse und Schnittstelle sind 120 Anfragen pro Minute erlaubt, beim Quittieren 10. Der Simulator ist davon ausgenommen. Alle Schutzmaßnahmen beschreibt [SECURITY.md](SECURITY.md).
 
 ## Temperaturalarme
 
@@ -160,7 +165,7 @@ Im Testmodus (Dry Run) werden die Maschinendaten nur im Terminal angezeigt und n
 2. Im SQL Editor zuerst den Inhalt von `backend/database/schema.sql` ausführen.
 3. Danach den Inhalt von `backend/database/seed.sql` ausführen. Dadurch werden die fünf Maschinen angelegt.
 
-Wurde `schema.sql` schon ausgeführt, bevor es die Spalte `summary_id` gab, muss zusätzlich `backend/database/migrations/001_add_summary_id.sql` ausgeführt werden. Bei neuen Datenbanken ist das nicht nötig.
+Wurde `schema.sql` schon ausgeführt, bevor es die Spalte `summary_id` gab, muss zusätzlich `backend/database/migrations/001_add_summary_id.sql` ausgeführt werden. Für die Indizes der Alarmliste gibt es `002_add_alarm_list_indexes.sql`. Bei neuen Datenbanken ist beides nicht nötig.
 
 Row Level Security (RLS) ist für alle Tabellen aktiviert. Da es keine Zugriffsregeln (Policies) gibt, sind die Daten nicht über die öffentliche API von Supabase zugänglich.
 
@@ -214,7 +219,7 @@ Sobald eine Minute abgeschlossen ist, speichert das Backend pro Maschine einen M
 ### Alarm-Demo
 
 1. In `simulator/.env` zum Beispiel `OVERHEAT_MACHINE=M-01` eintragen und den Simulator neu starten.
-2. Nach etwa 30 Sekunden erscheint der Alarm im Dashboard unter „Offene Alarme“ (und unter <http://localhost:3001/api/alarms>). Ohne Quittierung eskaliert er alle zwei Minuten.
+2. Nach etwa 30 Sekunden erscheint der Alarm im Dashboard unter „Offene Alarme“ (und unter <http://localhost:3001/api/alarms/open>). Ohne Quittierung eskaliert er alle zwei Minuten.
 3. Mit „Quittieren“ endet die Eskalation. Geschlossen wird der Alarm erst, wenn die Maschine wieder abgekühlt ist: Eintrag entfernen und den Simulator neu starten.
 
 ### Veröffentlichung
@@ -230,8 +235,10 @@ Zugangsdaten gehören ausschließlich in lokale `.env`-Dateien oder in die Umgeb
 | Teilprojekt | Befehle | Was geprüft wird |
 |---|---|---|
 | `simulator/` | `npm run typecheck` | TypeScript-Typen |
-| `backend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Einstellungen, Minutenwerte, Live-Daten, Maschinen und Verlauf, Alarmregeln und Transaktionen, OEE-Formel |
-| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe und Fehlerarten, Warten auf ein startendes Backend, Zusammenführen von Live-Daten und Alarmen, Eskalation, Diagrammdaten, Regeln und Bewegung der Produktionshalle |
+| `backend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Einstellungen, Minutenwerte, Live-Daten, Maschinen und Verlauf, Alarmregeln und Transaktionen, Filter und Seiten, Rate-Limit und Sicherheits-Header, OEE-Formel |
+| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` | Formatierung, Schnittstellenaufrufe und Fehlerarten, Warten auf ein startendes Backend, Zusammenführen von Live-Daten und Alarmen, Filter in der Adresse, Sicherheits-Header, Eskalation, Diagrammdaten, Regeln und Bewegung der Produktionshalle |
+
+GitHub Actions führt diese Befehle und `npm audit` bei jedem Pull Request aus (`.github/workflows/ci.yml`). Dependabot schlägt wöchentlich Updates vor.
 
 Die Tests prüfen die Logik, nicht die Oberfläche. Die Abfragen für Alarme und OEE wurden zusätzlich einmalig mit dem echten Schema in PGlite (lokales PostgreSQL) geprüft. **Nicht** automatisch geprüft sind die Darstellung im Browser und zwei Transaktionen, die gleichzeitig denselben Alarm sperren wollen. Den Ablauf mit echten Daten beschreibt die Checkliste [docs/gesamttest.md](docs/gesamttest.md).
 

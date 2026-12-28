@@ -58,7 +58,7 @@ Im [Supabase-Dashboard](https://supabase.com/dashboard) das Projekt öffnen. Ist
    | `TELEMETRY_API_KEY` | **neuer** Zufallswert (Befehl im Haupt-README), nicht den lokalen wiederverwenden |
    | `FRONTEND_URL` | `https://factorypulse.blagojramadanov.dev` |
 
-   `PORT` setzt Render selbst, `HOST` bleibt leer. Der Simulator braucht keine eigenen Variablen: `render-start.mjs` gibt ihm die Adresse des Backends, den API-Schlüssel liest er aus derselben Umgebung.
+   `PORT` setzt Render selbst, `HOST` bleibt leer. Der Simulator braucht keine eigenen Variablen: `render-start.mjs` gibt ihm die Adresse des Backends, den API-Schlüssel liest er aus derselben Umgebung. Dem Backend gibt es `CLIENT_IP_HEADER=cf-connecting-ip` mit, damit das Rate-Limit pro Besucher zählt (siehe [SECURITY.md](../SECURITY.md)).
 
 5. Unter **Advanced → Health Check Path**: `/api/health`.
 6. **Create Web Service.** Im Log sollten nach dem Build `Backend is running` und `Backend is receiving data.` erscheinen.
@@ -95,7 +95,9 @@ Ein geplanter Workflow in GitHub Actions ist kein Ersatz, siehe [docs/DECISIONS.
 
 ## Aktualisieren
 
-Render und Vercel bauen nach jedem Push auf `main` automatisch neu. Wird `NEXT_PUBLIC_BACKEND_URL` geändert, auf Vercel neu deployen.
+Render und Vercel bauen nach jedem Push auf `main` automatisch neu. Wird `NEXT_PUBLIC_BACKEND_URL` geändert, auf Vercel neu deployen. Neue Dateien in `backend/database/migrations/` einmal im SQL Editor von Supabase ausführen.
+
+Beide sind nicht gleichzeitig fertig. Ändert sich eine Schnittstelle, können Teile des Dashboards deshalb einige Minuten lang nicht laden.
 
 ## Alternative
 

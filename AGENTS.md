@@ -25,6 +25,7 @@ understand and explain. Clear, well-commented code matters more than many featur
 | `backend/database/` | SQL schema, seed data and migrations |
 | `frontend/` | Everything the user sees in the browser |
 | `deploy/` | Start scripts and server configuration for hosting |
+| `.github/` | CI workflow (checks for every pull request) and Dependabot |
 | `docs/` | Planning and explanation documents (in German) |
 
 Each package is independent: its own `package.json`, `node_modules` and `AGENTS.md`. There is no
@@ -52,7 +53,7 @@ Package details (commands, folders, conventions) are in `simulator/AGENTS.md`,
 - Before a larger change, read the matching file in `docs/` (see below) and follow it. If the
   change makes a document wrong, update the document in the same change.
 - Work on one topic at a time. Before saying a task is done, run typecheck, lint, tests and build
-  in every package you touched.
+  in every package you touched. CI runs the same checks for every pull request.
 - Keep commits small, one topic each, as Conventional Commits (`feat(frontend): …`, `fix(backend): …`,
   `docs: …`, `chore: …`).
 - Never commit to `main` directly; work on a branch and merge through a pull request.
@@ -83,6 +84,7 @@ Ask first before you:
 - [docs/DESIGN.md](docs/DESIGN.md) – colours, typography, spacing, UI building blocks
 - [docs/DECISIONS.md](docs/DECISIONS.md) – why each technology and hosting choice
 - [docs/HANDOVER.md](docs/HANDOVER.md) – full history of design decisions, step by step
+- [SECURITY.md](SECURITY.md) – protections, rate limit and known limits
 - [docs/AUDIT.md](docs/AUDIT.md) – open findings of the code audit
 - [docs/gesamttest.md](docs/gesamttest.md) – manual end-to-end test checklist
 - [deploy/README.md](deploy/README.md) – how the live version is deployed

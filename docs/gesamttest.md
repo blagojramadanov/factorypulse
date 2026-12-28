@@ -32,10 +32,20 @@ Vorbereitung: `.env`-Dateien wie in der README beschrieben, `OVERHEAT_MACHINE` i
 | [ ] | 2 Minuten warten, **ohne** Neuladen | Stufe 2 – Schichtleiter, Verlauf enthält „Eskaliert“ |
 | [ ] | **Backend neu starten**, während der Alarm offen ist | Dashboard: kurz rot, dann grün; Alarm ist weiter da; Eskalation läuft zum gespeicherten Zeitpunkt weiter (Stufe 3) |
 | [ ] | „Quittieren“ klicken | „Quittiert – wartet auf Abkühlung.“, keine weitere Stufe |
-| [ ] | Nochmals quittieren: `curl.exe -X POST http://localhost:3001/api/alarms/<id>/acknowledge` (ID aus <http://localhost:3001/api/alarms>) | Antwort `200`, aber kein zweiter „Quittiert“-Eintrag im Verlauf (idempotent) |
-| [ ] | `OVERHEAT_MACHINE` leeren, Simulator neu starten, abkühlen lassen | Alarm wandert zu „Geschlossene Alarme“, Rauch und „zu heiß“ verschwinden |
+| [ ] | Nochmals quittieren: `curl.exe -X POST -H "Origin: http://localhost:3000" http://localhost:3001/api/alarms/<id>/acknowledge` (ID aus <http://localhost:3001/api/alarms/open>) | Antwort `200`, aber kein zweiter „Quittiert“-Eintrag im Verlauf (idempotent). Ohne `-H …`: `403` |
+| [ ] | `OVERHEAT_MACHINE` leeren, Simulator neu starten, abkühlen lassen | Alarm verschwindet aus „Offene Alarme“ und steht in der „Alarmliste“, Rauch und „zu heiß“ verschwinden |
 
-## 4. Ausfälle
+## 4. Alarmliste und Schutz
+
+| | Schritt | Erwartetes Ergebnis |
+|---|---|---|
+| [ ] | Nach „Fräse“ suchen, dazu eine Stufe wählen, Seite neu laden | Nur passende Alarme, Filter stehen in der Adresse und sind nach dem Neuladen noch da |
+| [ ] | Nach „xyz“ suchen, dann „Zurücksetzen“ | „Kein Alarm passt zu diesen Filtern …“, danach wieder alle geschlossenen Alarme |
+| [ ] | Seite 2 öffnen und warten, bis sich ein Alarm live ändert | Seite 2 und die Filter bleiben |
+| [ ] | Beim offenen Alarm „Verlauf“ und dann „…-mal wieder zu heiß geworden“ öffnen | Erst die wichtigen Ereignisse, dann die einzelnen Wiederholungen mit Seiten |
+| [ ] | Den `curl.exe`-Befehl zum Quittieren 11-mal in einer Minute ausführen | Der 11. Aufruf ergibt `429`, der Simulator sendet weiter |
+
+## 5. Ausfälle
 
 | | Schritt | Erwartetes Ergebnis |
 |---|---|---|

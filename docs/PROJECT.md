@@ -29,6 +29,7 @@ Live: <https://factorypulse.blagojramadanov.dev>
 | Minutenwerte | Ein Datensatz pro Maschine und Minute statt pro Sekunde (60-mal weniger Zeilen) |
 | Temperaturalarme | Auslösen über der Grenze, „behoben“ erst 5 °C darunter (Hysterese) |
 | Quittieren und Eskalation | Ohne Quittierung steigt die Stufe alle 2 Minuten (bis Stufe 3) |
+| Alarmliste | Alle Alarme mit Filtern (Text, Maschine, Stufe, Status, Zeitraum) und Seiten |
 | OEE | Verfügbarkeit × Leistung × Qualität für 1 h, 8 h oder 24 h |
 | Verlauf | Diagramme für Temperatur und Geschwindigkeit, auch als Tabelle |
 | Verbindungsstatus | Zeigt, ob die Live-Verbindung steht, und lädt nach einem Abbruch nach |
@@ -36,7 +37,8 @@ Live: <https://factorypulse.blagojramadanov.dev>
 ## Bewusste Grenzen
 
 - Keine echten Maschinen (in einer echten Fabrik z. B. OPC UA oder MQTT).
-- Keine Benutzeranmeldung: Wer die Seite öffnet, kann Alarme quittieren.
+- Keine Benutzeranmeldung: Wer die Seite öffnet, kann Alarme quittieren (höchstens 10-mal
+  pro Minute, siehe [SECURITY.md](../SECURITY.md)).
 - Eskalation nur in der App, keine E-Mail oder SMS.
 - Kostenloses Hosting: Das Backend kann schlafen und braucht dann etwa eine Minute zum Aufwachen.
   Ein UptimeRobot-Monitor ruft alle 5 Minuten `/api/health` auf, damit das seltener passiert.

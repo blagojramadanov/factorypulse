@@ -26,7 +26,7 @@ Oberfläche) und **Grenzen des Hostings**, nicht kaputtes Verhalten. Jeder Punkt
 - [ ] **C2 – Die Datenbank läuft bei Supabase Free (500 MB) voll.**
   `machine_metrics` bekommt 7 200 Zeilen pro Tag und wird nie aufgeräumt. Grobe Schätzung mit
   Indizes: ca. 200 Byte pro Zeile ≈ 1,5 MB pro Tag ≈ 500 MB in etwa 10–12 Monaten. Auch
-  `alarm_events` wächst nur. Supabase schaltet die Datenbank dann auf „nur lesen“, das Speichern
+  `alarm_events` wächst nur (gemessen am 2026-12-28: etwa 600 Zeilen pro Tag, solange niemand quittiert). Supabase schaltet die Datenbank dann auf „nur lesen“, das Speichern
   der Minuten schlägt fehl.
   → Phase 3: Vorschlag für Aufbewahrungsdauer und Vorgehen, **erst nach OK umsetzen**.
 
@@ -54,7 +54,7 @@ Tests üblich. Die Probleme: Wo liegen die Typen, und manche sind doppelt.
   (`PeriodMinutes`), `use-live-data.ts` (`AlarmsState`), `use-oee.ts` (`OeeResult`),
   `use-periodic-load.ts` (`PeriodicResult`), `chart-data.ts` (`ChartPoint`, `TimeRange`).
   → Nach `frontend/src/types/` (siehe [TYPES.md](TYPES.md)).
-- [ ] **I4 – Backend-Antworttypen liegen in Services und Controllern:** `AlarmLists`,
+- [ ] **I4 – Backend-Antworttypen liegen in Services und Controllern:** `AlarmWithCounts`,
   `LiveState`/`MachineUpdate`, `MetricPoint`, `MachineOee`, `MachineWithState`.
   → Nach `backend/src/types/`. Entities und DTOs bleiben in ihrem Modul.
 - [ ] **I5 – Ein Name, zwei Bedeutungen:** `OeeResult` ist im Backend das Ergebnis der Formel, im
@@ -121,9 +121,9 @@ ist nur `use-live-data.ts`.
 - [ ] **N9 – oxlint-Regel `typescript/no-explicit-any` einschalten.**
 - [ ] **N10 – Simulator:** kein Lint-Skript, andere Versionen (TypeScript `7.0.2` fest statt
   `^6.0.3`, `@types/node` fest).
-- [ ] **N11 – Keine CI.** → Phase 3: GitHub Actions mit Typecheck, Lint und Tests für alle
+- [x] **N11 – Keine CI.** → Erledigt am 2026-12-28 (`.github/workflows/ci.yml`, Dependabot). Ursprünglich: Phase 3: GitHub Actions mit Typecheck, Lint und Tests für alle
   Teilprojekte bei Push und Pull Request.
-- [ ] **N12 – Übrig gebliebener Vorlagen-Kommentar** in `frontend/next.config.ts`.
+- [x] **N12 – Übrig gebliebener Vorlagen-Kommentar** in `frontend/next.config.ts`.
 
 ### Sicherheit (keine Probleme gefunden, nur Extras)
 
@@ -132,9 +132,10 @@ ist nur `use-live-data.ts`.
   sind von Git ignoriert und wurden **nicht** geöffnet.
 - `.gitignore` ignoriert `.env` und `.env.*`, behält `.env.example`. Jedes Teilprojekt hat seine
   eigene `.env.example` mit Platzhaltern (bleibt so, keine Kopie im Hauptordner).
-- [ ] **N13 – Kein Rate-Limit** für Quittieren und Telemetrie. Bekannte Grenze (keine Anmeldung);
-  `@nestjs/throttler` wäre eine neue Abhängigkeit.
-- [ ] **N14 – Keine Sicherheits-Header** (Backend `helmet`, Frontend CSP). Für eine Demo optional.
+- [x] **N13 – Kein Rate-Limit** für Quittieren und Telemetrie. Bekannte Grenze (keine Anmeldung);
+  `@nestjs/throttler` wäre eine neue Abhängigkeit. → Erledigt am 2026-12-28, siehe [SECURITY.md](../SECURITY.md).
+- [x] **N14 – Keine Sicherheits-Header** (Backend `helmet`, Frontend CSP). Für eine Demo optional.
+  → Erledigt am 2026-12-28.
 - [ ] **N15 – `/api/health` fragt bei jedem Aufruf die Datenbank ab** und ist öffentlich. Für
   UptimeRobot (alle 5 min) unkritisch.
 

@@ -48,12 +48,14 @@ Die Entities in `backend/src/<modul>/*.entity.ts` beschreiben diese Tabellen fü
 | `MetricPoint` | `bucketStart`, `avgTemperature`, `maxTemperature` (gemessen, nicht die Grenze), `avgSpeed`, `runningSeconds`, `idleSeconds`, `errorSeconds`, `totalParts`, `scrapParts` | `GET /api/machines/:id/metrics` |
 | `MachineOee` | `machineId`, `availability`, `performance`, `quality`, `oee` (je `number \| null`), `recordedSeconds`, `runningSeconds`, `totalParts`, `scrapParts` | `GET /api/oee` |
 | `AlarmEventType` | `'RAISED' \| 'ESCALATED' \| 'ACKNOWLEDGED' \| 'CLEARED' \| 'REACTIVATED'` | |
-| `AlarmEvent` | `id`, `alarmId`, `eventType`, `escalationLevel`, `createdAt` | Teil von `Alarm` |
-| `Alarm` | `id`, `machineId`, `type: 'TEMPERATURE_HIGH'`, `triggerValue`, `threshold`, `escalationLevel`, `raisedAt`, `nextEscalationAt`, `acknowledgedAt`, `clearedAt` (je `\| null`), `events` (älteste zuerst) | `GET /api/alarms`, Quittieren, Socket.IO |
-| `AlarmLists` | `open: Alarm[]`, `closed: Alarm[]` (neueste zuerst) | `GET /api/alarms` |
+| `AlarmEvent` | `id`, `alarmId`, `eventType`, `escalationLevel`, `createdAt` | `GET /api/alarms/:id/events` |
+| `Alarm` | `id`, `machineId`, `type: 'TEMPERATURE_HIGH'`, `triggerValue`, `threshold`, `escalationLevel`, `raisedAt`, `nextEscalationAt`, `acknowledgedAt`, `clearedAt` (je `\| null`), `eventCount`, `repeatCount` (wie oft wieder zu heiß) | `GET /api/alarms`, `GET /api/alarms/open`, Quittieren, Socket.IO |
+| `Page<T>` | `items: T[]`, `page` (ab 1), `pageSize`, `total` (alle Seiten zusammen) | `GET /api/alarms`, `GET /api/alarms/:id/events` |
+| `AlarmEventKind` | `'main' \| 'repeats'` | `GET /api/alarms/:id/events` |
 | `ServerToClientEvents` | `'machine:update'`, `'alarm:created'`, `'alarm:updated'` | Socket.IO, jetzt auch im Backend typisiert |
 
-Im Backend ist `Alarm` die Entity selbst (mit `Date`-Feldern). `AlarmEventType` bleibt bei den
+Im Backend heißt `Alarm` mit den beiden Anzahlen `AlarmWithCounts` (`alarms/alarm-counts.ts`); `Alarm`
+ist dort die Entity (mit `Date`-Feldern). `Page<T>` steht in `config/page.ts`. `AlarmEventType` bleibt bei den
 Alarmregeln in `alarm-rules.ts`.
 
 ## 4. Nur im Backend
@@ -62,6 +64,7 @@ Alarmregeln in `alarm-rules.ts`.
 |---|---|---|
 | `OeeTotals` | `oee/calculate-oee.ts` | Summen über den Zeitraum (Eingabe der Formel) |
 | `OeeFactors` | `oee/calculate-oee.ts` | `availability`, `performance`, `quality`, `oee` (Ausgabe der Formel). **Vorher `OeeResult`** |
+| `AlarmsQueryDto`, `AlarmEventsQueryDto` | `alarms/alarms.dto.ts` | Geprüfte Filter und Seiten (`PageQueryDto` in `config/page.ts`) |
 | `AlarmState` | `alarms/alarm-rules.ts` | Der Teil eines Alarms, den die Regeln ändern |
 | `MetricSummary` | `telemetry/minute-summary.ts` | Fertiger Minutenwert vor dem Speichern |
 | `Env` | `config/env.ts` | Geprüfte Einstellungen aus `.env` |
@@ -77,7 +80,11 @@ Die Datei gibt es noch nicht. `LoadState`, `LoadResult` und `ConnectionState` li
 |---|---|---|
 | `LoadState` | `loading` \| `starting` \| `error` (+ `message`) \| `ready` (+ `machines`, `receivedAt`) | Zustand der Maschinendaten |
 | `LoadResult` | `LoadState` ohne `loading` | Ergebnis eines REST-Aufrufs |
-| `AlarmsState` | `lists: AlarmLists`, `loaded`, `failed` | Alarme im Dashboard |
+| `LiveAlarms` | `open: Alarm[]`, `closedIds` | Offene Alarme und die Nummern der inzwischen geschlossenen (`lib/alarms.ts`) |
+| `AlarmsState` | `LiveAlarms` + `loaded`, `failed`, `changeCount` | Alarme im Dashboard. Steigt `changeCount`, lädt die Alarmliste neu |
+| `AlarmFilters` | `q`, `machineId`, `level`, `status`, `from`, `to` | Filter der Alarmliste (`lib/alarm-filters.ts`) |
+| `AlarmView` | `filters: AlarmFilters`, `page` | Was in der Adresse der Seite steht |
+| `Loaded<T>` | `data: T \| null`, `failed`, `isLoading`, `retry()` | Ergebnis von `useLoaded` |
 | `ConnectionState` | `'connecting' \| 'connected' \| 'disconnected' \| 'paused'` | Socket.IO-Verbindung |
 | `PeriodMinutes` | `60 \| 480 \| 1440` | Gewählter Zeitraum |
 | `OeeState` | `byMachine: Map<string, MachineOee> \| null`, `failed` | Ergebnis von `useOee`. **Vorher `OeeResult`** |

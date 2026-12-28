@@ -107,11 +107,18 @@ Linienfarbe. Fehlende Minuten bleiben als Lücke sichtbar. Alle Werte gibt es au
 |---|---|
 | unter 1080 px | Halle und Schilder scrollen zusammen seitwärts, die Seite selbst nicht |
 | bis 900 px | Nahaufnahme und Diagramme untereinander, Alarmkarte einspaltig |
-| unter 720 px | In der Tabelle der geschlossenen Alarme steht die Zeit unter dem Maschinennamen |
+| unter 720 px | In der Alarmliste stehen Zeit und Status unter dem Maschinennamen, die Filter in zwei Spalten |
 | bis 600 px | Verbindungsstatus in eigener Zeile unter Logo und Uhr, Eskalationsstufen untereinander, kompakte Tabelle |
 
 Die drei OEE-Balken richten sich nach der Breite ihrer Spalte und nicht nach dem Bildschirm
 (`@container`): Ist sie schmaler als 480 px, stehen sie unter der OEE-Zahl.
+
+## Eingabefelder und Listen
+
+- Felder und Buttons sind 44 px hoch, mit Rand in `line` und Radius 8 px. Die Bezeichnung steht
+  immer sichtbar über dem Feld (15 px, `mute`), ein Platzhalter allein reicht nicht.
+- Beim Laden einer anderen Seite bleiben die alten Zeilen sichtbar, aber blasser (60 %).
+- Leere Liste: ein Satz, der sagt, was man tun kann („Filter ändern oder zurücksetzen“).
 
 ## Bewegung
 

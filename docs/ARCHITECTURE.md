@@ -46,18 +46,27 @@ Drei Teilprojekte in einem Repository, jedes mit eigener `package.json`:
 - Alle 5 Sekunden prüft ein Job `next_escalation_at` und erhöht die Stufe (alle 2 Minuten bis Stufe 3).
 - Quittieren (`POST /api/alarms/:id/acknowledge`) stoppt die Eskalation. Geschlossen ist ein Alarm
   erst, wenn er quittiert **und** behoben ist.
-- Nach jedem Commit sendet das Backend `alarm:created` oder `alarm:updated`.
+- Nach jedem Commit sendet das Backend `alarm:created` oder `alarm:updated`, mit der **Anzahl** der
+  Events (`eventCount`, `repeatCount`) statt mit dem Verlauf.
+- Lesen und Ändern sind getrennt: `AlarmQueriesService` liest Seiten, `AlarmsService` ändert Alarme.
+
+**Warum ein Alarm Hunderte Events haben kann:** Der Simulator überhitzt jede Maschine etwa alle zehn
+Minuten. Quittiert niemand, kann der Alarm nicht schließen. Jede Überhitzung ergibt dann zwei weitere
+Events (`REACTIVATED`, `CLEARED`) am selben Alarm. Das ist kein Flattern, die Hysterese funktioniert.
+Beim Lesen werden diese Wiederholungen deshalb von den wichtigen Events getrennt.
 
 ### 4. Dashboard
 
-1. Beim Start lädt der Browser per REST: `GET /api/machines`, `GET /api/alarms`, `GET /api/oee`,
-   `GET /api/machines/:id/metrics`.
+1. Beim Start lädt der Browser per REST: `GET /api/machines`, `GET /api/alarms/open`,
+   `GET /api/oee`, `GET /api/machines/:id/metrics` und eine Seite von `GET /api/alarms`.
 2. Danach kommen Änderungen über Socket.IO. Nach jedem (Neu-)Verbinden lädt das Dashboard
    Maschinen und Alarme neu, weil Events in der Zwischenzeit verloren gehen. Schlägt nur das Laden
    der Alarme fehl, wird es nach 5 Sekunden erneut versucht.
 3. OEE und Verlauf werden einmal pro Minute neu geladen (neue Minutenwerte gibt es nur einmal pro Minute).
-4. Bei widersprüchlichen Daten gewinnt der **neuere** Wert: bei Maschinen nach `updatedAt`, bei
-   Alarmen die Version mit mehr Events.
+4. Die Filter der Alarmliste stehen in der Adresse der Seite, gefiltert wird im Backend. Ändert sich
+   ein Alarm live, lädt die Liste dieselbe Seite mit denselben Filtern neu.
+5. Bei widersprüchlichen Daten gewinnt der **neuere** Wert: bei Maschinen nach `updatedAt`, bei
+   Alarmen die Version mit dem höheren `eventCount`.
 
 ## Schnittstellen
 
@@ -69,9 +78,14 @@ Drei Teilprojekte in einem Repository, jedes mit eigener `package.json`:
 | `GET /api/machines/:id/metrics?minutes=60` | Minutenwerte für die Diagramme |
 | `GET /api/oee?minutes=480` | OEE aller Maschinen |
 | `GET /api/machines/:id/oee?minutes=480` | OEE einer Maschine |
-| `GET /api/alarms?limit=50` | Offene und geschlossene Alarme mit Verlauf |
+| `GET /api/alarms/open` | Alle offenen Alarme (höchstens einer pro Maschine), ohne Verlauf |
+| `GET /api/alarms?page=1&pageSize=10&…` | Eine Seite der Alarmliste mit Filtern und Gesamtzahl (höchstens 50 pro Seite) |
+| `GET /api/alarms/:id/events?kind=main` | Verlauf eines Alarms, seitenweise (`main` oder `repeats`) |
 | `POST /api/alarms/:id/acknowledge` | Alarm quittieren (nur vom Dashboard, `OriginGuard`) |
 | Socket.IO `machine:update`, `alarm:created`, `alarm:updated` | Live-Änderungen |
+
+Vor allen REST-Endpunkten zählt `RateLimitGuard` die Anfragen pro IP-Adresse (nicht beim Simulator),
+siehe [SECURITY.md](../SECURITY.md).
 
 Die Datentypen dazu stehen in [TYPES.md](TYPES.md).
 
