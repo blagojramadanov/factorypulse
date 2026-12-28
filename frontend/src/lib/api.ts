@@ -1,5 +1,13 @@
 import { getBackendUrl } from './config';
-import type { Alarm, AlarmLists, MachineOee, MachineWithState, MetricPoint } from './types';
+import type {
+  Alarm,
+  AlarmEvent,
+  AlarmEventKind,
+  MachineOee,
+  MachineWithState,
+  MetricPoint,
+  Page,
+} from './types';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -37,9 +45,23 @@ export function getMetrics(machineId: string, minutes: number): Promise<MetricPo
   );
 }
 
-// GET /api/alarms: open alarms and the 50 newest closed alarms (backend default)
-export function getAlarms(): Promise<AlarmLists> {
-  return requestJson<AlarmLists>('/api/alarms');
+// GET /api/alarms/open: all open alarms, at most one per machine
+export function getOpenAlarms(): Promise<Alarm[]> {
+  return requestJson<Alarm[]>('/api/alarms/open');
+}
+
+// GET /api/alarms?page=1&status=closed: one page of the alarm list (see toApiParams)
+export function getAlarmPage(query: string): Promise<Page<Alarm>> {
+  return requestJson<Page<Alarm>>(`/api/alarms?${query}`);
+}
+
+// GET /api/alarms/1/events?kind=repeats&page=1: one page of the history
+export function getAlarmEvents(
+  alarmId: number,
+  kind: AlarmEventKind,
+  page: number,
+): Promise<Page<AlarmEvent>> {
+  return requestJson<Page<AlarmEvent>>(`/api/alarms/${alarmId}/events?kind=${kind}&page=${page}`);
 }
 
 // POST /api/alarms/1/acknowledge: returns the changed alarm.
@@ -84,6 +106,9 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
 
   // fetch() does not treat answers such as 404 or 500 as errors, so we check this ourselves.
   if (!response.ok) {
+    if (response.status === 429) {
+      throw new ApiError('Zu viele Anfragen. Bitte eine Minute warten.');
+    }
     const unavailable = UNAVAILABLE_STATUS.has(response.status);
     throw new ApiError(
       options.statusMessages?.[response.status] ??

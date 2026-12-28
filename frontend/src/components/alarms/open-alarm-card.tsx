@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getAlarmHint, getEscalationLabel } from '@/lib/alarms';
 import { formatTemperature, formatUpdatedAt } from '@/lib/format';
 import type { Alarm } from '@/lib/types';
+import { Disclosure } from '../ui/disclosure';
 import { AlarmHistory } from './alarm-history';
 import { EscalationSteps } from './escalation-steps';
 
@@ -78,12 +79,11 @@ export function OpenAlarmCard({ alarm, machineName, now, onAcknowledge }: OpenAl
             {error}
           </p>
         )}
-        <details className="text-[15px]">
-          <summary className="w-fit cursor-pointer py-1 text-mute">
-            Verlauf ({alarm.events.length})
-          </summary>
-          <AlarmHistory events={alarm.events} now={now} />
-        </details>
+        <div className="text-[15px]">
+          <Disclosure label="Verlauf">
+            <AlarmHistory alarm={alarm} now={now} />
+          </Disclosure>
+        </div>
       </div>
     </article>
   );

@@ -10,7 +10,7 @@ interface OpenAlarmsProps {
 
 // All open alarms, or a text while there are none to show
 export function OpenAlarms({ alarms, machineNames, now, onAcknowledge }: OpenAlarmsProps) {
-  const { open } = alarms.lists;
+  const { open } = alarms;
 
   return (
     <section aria-labelledby="open-alarms-title">

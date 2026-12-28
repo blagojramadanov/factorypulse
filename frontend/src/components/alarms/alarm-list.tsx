@@ -1,74 +1,66 @@
-import { useState } from 'react';
-import type { AlarmsState } from '../use-live-data';
-import { ClosedAlarmRow } from './closed-alarm-row';
+import { ALARMS_PER_PAGE, hasFilters } from '@/lib/alarm-filters';
+import { formatCount } from '@/lib/format';
+import { useAlarmPage } from '@/hooks/use-alarm-page';
+import { useAlarmView } from '@/hooks/use-alarm-view';
+import { LoadError } from '../ui/load-error';
+import { Pagination } from '../ui/pagination';
+import { AlarmFilterBar } from './alarm-filter-bar';
+import { AlarmTable } from './alarm-table';
 
-// The backend sends up to 50 closed alarms. The newest ones are enough at first.
-const SHOWN_AT_FIRST = 8;
-
-interface ClosedAlarmsProps {
-  alarms: AlarmsState;
+interface AlarmListProps {
+  changeCount: number; // goes up with every live change, see useAlarmPage
   machineNames: Map<string, string>; // machine ID → name
   now: Date;
 }
 
-// Table of the closed alarms, newest first
-export function ClosedAlarms({ alarms, machineNames, now }: ClosedAlarmsProps) {
-  const [showAll, setShowAll] = useState(false);
-  const { closed } = alarms.lists;
-  if (!alarms.loaded) return null;
-
-  const shown = showAll ? closed : closed.slice(0, SHOWN_AT_FIRST);
+// All alarms with filters and pages. The backend filters, so the browser never loads
+// more than one page.
+export function AlarmList({ changeCount, machineNames, now }: AlarmListProps) {
+  const { filters, page, setFilters, setPage, reset } = useAlarmView();
+  const { data, failed, isLoading, retry } = useAlarmPage({ filters, page }, changeCount, setPage);
 
   return (
-    <section aria-labelledby="closed-alarms-title">
-      <h2 id="closed-alarms-title" className="font-heading text-[32px] leading-[1.1] font-semibold">
-        Geschlossene Alarme
+    <section aria-labelledby="alarm-list-title" aria-busy={isLoading}>
+      <h2 id="alarm-list-title" className="font-heading text-[32px] leading-[1.1] font-semibold">
+        Alarmliste
       </h2>
+      <AlarmFilterBar
+        filters={filters}
+        machineNames={machineNames}
+        onChange={setFilters}
+        onReset={reset}
+      />
 
-      {closed.length === 0 ? (
-        <p className="mt-3 text-mute">Bisher wurde kein Alarm geschlossen.</p>
-      ) : (
-        // Five columns need about 700 px. Below that, the time stands under the machine name.
-        <table className="mt-3.5 w-full text-left tabular-nums max-[600px]:text-[13px]">
-          <thead className="text-[15px] text-mute max-[600px]:text-[13px]">
-            <tr className="border-b border-line">
-              <th className="py-2.75 pr-3 font-medium max-[600px]:pr-1.5">
-                Maschine<span className="min-[720px]:hidden">, ausgelöst</span>
-              </th>
-              <th className="py-2.75 pr-3 font-medium max-[720px]:hidden">Ausgelöst</th>
-              <th className="py-2.75 pr-3 font-medium max-[600px]:pr-1.5">
-                <span className="max-[600px]:hidden">Auslösewert</span>
-                <span className="min-[600px]:hidden">Wert</span>
-              </th>
-              <th className="py-2.75 pr-3 font-medium max-[600px]:pr-1.5">
-                <span className="max-[600px]:hidden">Höchste </span>Stufe
-              </th>
-              <th className="py-2.75 font-medium">Verlauf</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((alarm) => (
-              <ClosedAlarmRow
-                key={alarm.id}
-                alarm={alarm}
-                machineName={machineNames.get(alarm.machineId) ?? alarm.machineId}
-                now={now}
-              />
-            ))}
-          </tbody>
-        </table>
-      )}
+      {failed && <LoadError text="Die Alarme konnten nicht geladen werden." onRetry={retry} />}
+      {!data && !failed && <p className="mt-3 text-mute">Alarme werden geladen …</p>}
 
-      {closed.length > SHOWN_AT_FIRST && (
-        <button
-          type="button"
-          aria-expanded={showAll}
-          onClick={() => setShowAll(!showAll)}
-          className="mt-4 h-11 cursor-pointer rounded-lg border border-line px-4 hover:bg-soft"
-        >
-          {showAll ? 'Weniger anzeigen' : `Alle ${closed.length} anzeigen`}
-        </button>
+      {data && (
+        // While another page is loading, the old rows stay visible, but paler.
+        <div className={isLoading ? 'opacity-60' : ''}>
+          {/* role="status": screen readers say how many alarms a filter has found. */}
+          <p role="status" className="mt-4 text-[15px] text-mute">
+            {getResultText(data.total, hasFilters(filters))}
+          </p>
+          {data.items.length > 0 && (
+            <AlarmTable alarms={data.items} machineNames={machineNames} now={now} />
+          )}
+          <Pagination
+            label="Seiten der Alarmliste"
+            page={page}
+            pageSize={ALARMS_PER_PAGE}
+            total={data.total}
+            onChange={setPage}
+          />
+        </div>
       )}
     </section>
   );
+}
+
+function getResultText(total: number, isFiltered: boolean): string {
+  if (total === 1) return '1 Alarm';
+  if (total > 1) return `${formatCount(total)} Alarme`;
+  return isFiltered
+    ? 'Kein Alarm passt zu diesen Filtern. Filter ändern oder zurücksetzen.'
+    : 'Bisher wurde kein Alarm geschlossen.';
 }

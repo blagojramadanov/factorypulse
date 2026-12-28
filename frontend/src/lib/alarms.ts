@@ -1,61 +1,93 @@
 import { formatClock } from './format';
-import type { Alarm, AlarmEvent, AlarmLists } from './types';
+import type { Alarm, AlarmEvent } from './types';
 
-// Rules for the alarm list. No React and no network here, so Vitest can test them easily.
+// Rules for alarms. No React and no network here, so Vitest can test them easily.
 // They never change the given lists; they always return new ones.
 
-// The backend sends at most 50 closed alarms (GET /api/alarms), so we keep the same number.
-export const CLOSED_LIMIT = 50;
+// The open alarms on the page. closedIds = alarms that were closed while the page is open.
+// A closed alarm never opens again, so an older event about it can be ignored.
+export interface LiveAlarms {
+  open: Alarm[]; // newest first
+  closedIds: ReadonlySet<number>;
+}
 
-export const EMPTY_ALARMS: AlarmLists = { open: [], closed: [] };
+export const EMPTY_ALARMS: LiveAlarms = { open: [], closedIds: new Set() };
 
 // Closed = acknowledged (a person has seen it) AND cleared (the machine is cool again).
 function isClosed(alarm: Alarm): boolean {
   return alarm.acknowledgedAt !== null && alarm.clearedAt !== null;
 }
 
-// Every change of an alarm adds exactly one event, and events are never removed.
-// So the version with more events is the newer one. This also works when live events
-// arrive in the wrong order (rare), or a REST answer is older than a live event.
-function isNewerVersion(candidate: Alarm, existing: Alarm): boolean {
-  return candidate.events.length > existing.events.length;
-}
+// Applies one live change. Every change adds exactly one event, so the version with more
+// events is the newer one. This also works when live events arrive in the wrong order (rare).
+// Returns the same object if nothing has changed.
+export function applyAlarm(alarms: LiveAlarms, alarm: Alarm): LiveAlarms {
+  if (alarms.closedIds.has(alarm.id)) return alarms;
 
-const newestFirst = (a: Alarm, b: Alarm) => b.id - a.id; // IDs grow with time
+  const existing = alarms.open.find((entry) => entry.id === alarm.id);
+  if (existing && alarm.eventCount <= existing.eventCount) return alarms; // same or older
 
-// Adds a new alarm or replaces an older version of it.
-// The alarm moves to the right list (open or closed) by itself.
-export function upsertAlarm(lists: AlarmLists, alarm: Alarm): AlarmLists {
-  const existing = [...lists.open, ...lists.closed].find((entry) => entry.id === alarm.id);
-  if (existing && !isNewerVersion(alarm, existing)) return lists; // same or older: ignore
-
-  const open = lists.open.filter((entry) => entry.id !== alarm.id);
-  const closed = lists.closed.filter((entry) => entry.id !== alarm.id);
-  if (isClosed(alarm)) closed.push(alarm);
-  else open.push(alarm);
-
-  return {
-    open: open.toSorted(newestFirst),
-    closed: closed.toSorted(newestFirst).slice(0, CLOSED_LIMIT),
-  };
-}
-
-// Combines a new REST answer with the alarms that are already shown:
-// per alarm, the version with more events wins.
-export function mergeAlarmLists(loaded: AlarmLists, shown: AlarmLists): AlarmLists {
-  let result = loaded;
-  for (const alarm of [...shown.open, ...shown.closed]) {
-    result = upsertAlarm(result, alarm);
+  const others = alarms.open.filter((entry) => entry.id !== alarm.id);
+  if (isClosed(alarm)) {
+    return { open: others, closedIds: new Set([...alarms.closedIds, alarm.id]) };
   }
-  return result;
+  // IDs grow with time, so the highest ID is the newest alarm.
+  return { ...alarms, open: [...others, alarm].toSorted((a, b) => b.id - a.id) };
+}
+
+// Takes a new REST answer. It is the truth: alarms that are missing there have been closed
+// while we were not connected. Only changes that arrived live after the request was sent
+// can be newer, so they are applied again.
+export function applyRestAnswer(
+  alarms: LiveAlarms,
+  loaded: Alarm[],
+  changesSinceRequest: Alarm[],
+): LiveAlarms {
+  const base: LiveAlarms = {
+    ...alarms,
+    open: loaded.filter((alarm) => !alarms.closedIds.has(alarm.id)),
+  };
+  return changesSinceRequest.reduce(applyAlarm, base);
 }
 
 // Machines with an alarm that is not cleared yet (the machine is still too hot)
-export function getHotMachineIds(lists: AlarmLists): Set<string> {
+export function getHotMachineIds(openAlarms: Alarm[]): Set<string> {
   return new Set(
-    lists.open.filter((alarm) => alarm.clearedAt === null).map((alarm) => alarm.machineId),
+    openAlarms.filter((alarm) => alarm.clearedAt === null).map((alarm) => alarm.machineId),
   );
 }
+
+export function getStatusLabel(alarm: Alarm): string {
+  if (isClosed(alarm)) return 'Geschlossen';
+  if (alarm.acknowledgedAt !== null) return 'Quittiert, noch zu heiß';
+  return alarm.clearedAt === null ? 'Nicht quittiert, zu heiß' : 'Nicht quittiert, abgekühlt';
+}
+
+export interface HistoryEntry {
+  key: string;
+  time: string; // ISO format
+  label: string;
+}
+
+// The lines of the history, oldest first. The main events do not say when the machine cooled
+// down, because this can happen hundreds of times. The alarm itself knows the last time.
+export function getHistoryEntries(mainEvents: AlarmEvent[], alarm: Alarm): HistoryEntry[] {
+  const entries = mainEvents.map((event) => ({
+    key: String(event.id),
+    time: event.createdAt,
+    label: getEventLabel(event),
+  }));
+  if (alarm.clearedAt !== null) {
+    entries.push({
+      key: 'cleared',
+      time: alarm.clearedAt,
+      label: alarm.repeatCount > 0 ? 'Zuletzt behoben (wieder unter der Grenze)' : CLEARED_LABEL,
+    });
+  }
+  return entries.toSorted((a, b) => Date.parse(a.time) - Date.parse(b.time));
+}
+
+const CLEARED_LABEL = 'Behoben (wieder unter der Grenze)';
 
 // Who is responsible at which escalation level, as in the backend (alarm-rules.ts).
 // Level 1 is the first entry.
@@ -75,7 +107,7 @@ export function getEventLabel(event: AlarmEvent): string {
     case 'ACKNOWLEDGED':
       return 'Quittiert';
     case 'CLEARED':
-      return 'Behoben (wieder unter der Grenze)';
+      return CLEARED_LABEL;
     case 'REACTIVATED':
       return 'Wieder zu heiß (reaktiviert)';
   }
@@ -90,18 +122,15 @@ export function getEscalationLabel(alarm: Alarm, timeZone?: string): string {
   return `${label} · nächste Stufe um ${time} Uhr`;
 }
 
+// Time between two levels, as in the backend (ESCALATION_DELAY_MS in alarm-rules.ts)
+const ESCALATION_DELAY_MS = 2 * 60_000;
+
 // How much of the time until the next level is over: 0 = just started, 1 = over.
-// The time starts when the alarm reached its current level.
 export function getEscalationProgress(alarm: Alarm, now: Date): number {
   if (alarm.nextEscalationAt === null) return 0;
-  const levelEvent = alarm.events.findLast(
-    (event) => event.eventType === 'RAISED' || event.eventType === 'ESCALATED',
-  );
-  const start = Date.parse(levelEvent?.createdAt ?? alarm.raisedAt);
-  const end = Date.parse(alarm.nextEscalationAt);
-  if (end <= start) return 1;
+  const remaining = Date.parse(alarm.nextEscalationAt) - now.getTime();
   // Limited, because the clock of the browser can differ from the clock of the server
-  return Math.min(1, Math.max(0, (now.getTime() - start) / (end - start)));
+  return Math.min(1, Math.max(0, 1 - remaining / ESCALATION_DELAY_MS));
 }
 
 // What still has to happen before an open alarm is closed. null = nothing to say.
