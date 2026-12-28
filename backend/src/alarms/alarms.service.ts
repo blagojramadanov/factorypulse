@@ -1,11 +1,13 @@
 import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, LessThanOrEqual, Not, Repository } from 'typeorm';
+import { IsNull, LessThanOrEqual, Repository } from 'typeorm';
 import type { EntityManager, FindOptionsWhere } from 'typeorm';
 import { LiveGateway } from '../live/live.gateway.js';
 import { MachinesService } from '../machines/machines.service.js';
 import type { ReadingDto } from '../telemetry/telemetry.dto.js';
+import { addEventCounts } from './alarm-counts.js';
+import type { AlarmWithCounts } from './alarm-counts.js';
 import { AlarmEvent } from './alarm-event.entity.js';
 import {
   acknowledge,
@@ -20,13 +22,8 @@ import { Alarm } from './alarm.entity.js';
 
 const ESCALATION_CHECK_MS = 5_000;
 
-export interface AlarmLists {
-  open: Alarm[];
-  closed: Alarm[];
-}
-
 // Saves alarm changes and sends them to the dashboard.
-// The rules for these changes are in alarm-rules.ts.
+// The rules for these changes are in alarm-rules.ts, reading is in alarm-queries.service.ts.
 @Injectable()
 export class AlarmsService implements OnModuleInit {
   private readonly logger = new Logger(AlarmsService.name);
@@ -63,28 +60,7 @@ export class AlarmsService implements OnModuleInit {
     }
   }
 
-  async findAll(closedLimit: number): Promise<AlarmLists> {
-    const [open, closed] = await Promise.all([
-      this.alarmRepository.find({
-        where: [{ acknowledgedAt: IsNull() }, { clearedAt: IsNull() }], // one is enough (OR)
-        relations: { events: true },
-        order: { id: 'DESC' }, // newest first
-      }),
-      this.alarmRepository.find({
-        where: { acknowledgedAt: Not(IsNull()), clearedAt: Not(IsNull()) }, // both (AND)
-        relations: { events: true },
-        order: { id: 'DESC' },
-        take: closedLimit,
-      }),
-    ]);
-
-    for (const alarm of [...open, ...closed]) {
-      alarm.events.sort((a, b) => a.id - b.id); // oldest event first
-    }
-    return { open, closed };
-  }
-
-  async acknowledge(id: number): Promise<Alarm> {
+  async acknowledge(id: number): Promise<AlarmWithCounts> {
     const now = new Date();
     const alarm = await this.changeAlarm({ id }, (current) => acknowledge(current, now), now);
     if (!alarm) {
@@ -199,7 +175,7 @@ export class AlarmsService implements OnModuleInit {
     where: FindOptionsWhere<Alarm> | FindOptionsWhere<Alarm>[],
     applyRule: (alarm: Alarm) => AlarmEventType | null,
     now: Date,
-  ): Promise<Alarm | null> {
+  ): Promise<AlarmWithCounts | null> {
     // Transaction = all or nothing. If anything fails, the database undoes
     // all changes (rollback). If everything works, it saves them (commit).
     const result = await this.alarmRepository.manager.transaction(async (manager) => {
@@ -216,13 +192,11 @@ export class AlarmsService implements OnModuleInit {
       //    no other transaction can change this alarm.
       const eventType = applyRule(alarm);
 
-      // 3. Save the alarm and its event together, or just load the events.
-      if (eventType) {
-        await this.saveWithEvent(manager, alarm, eventType, now);
-      } else {
-        await this.loadEvents(manager, alarm);
-      }
-      return { alarm, changed: eventType !== null };
+      // 3. Save the alarm and its event together, or just count the events.
+      const alarmWithCounts = eventType
+        ? await this.saveWithEvent(manager, alarm, eventType, now)
+        : await this.countEvents(manager, alarm);
+      return { alarm: alarmWithCounts, changed: eventType !== null };
     });
 
     // 4. The transaction is committed, so the dashboard may now see the change.
@@ -238,7 +212,7 @@ export class AlarmsService implements OnModuleInit {
     alarm: Alarm,
     eventType: AlarmEventType,
     now: Date,
-  ): Promise<Alarm> {
+  ): Promise<AlarmWithCounts> {
     await manager.save(Alarm, alarm);
     await manager.insert(AlarmEvent, {
       alarmId: alarm.id,
@@ -246,15 +220,13 @@ export class AlarmsService implements OnModuleInit {
       escalationLevel: alarm.escalationLevel,
       createdAt: now,
     });
-    await this.loadEvents(manager, alarm);
-    return alarm;
+    return this.countEvents(manager, alarm);
   }
 
-  private async loadEvents(manager: EntityManager, alarm: Alarm): Promise<void> {
-    alarm.events = await manager.find(AlarmEvent, {
-      where: { alarmId: alarm.id },
-      order: { id: 'ASC' }, // oldest first
-    });
+  // The dashboard only gets the number of events and loads the events when it needs them.
+  private async countEvents(manager: EntityManager, alarm: Alarm): Promise<AlarmWithCounts> {
+    const [alarmWithCounts] = await addEventCounts(manager, [alarm]);
+    return alarmWithCounts!; // one alarm in, one alarm out
   }
 
   private logError(message: string, error: unknown): void {

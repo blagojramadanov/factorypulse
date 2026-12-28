@@ -1,5 +1,4 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
-import { AlarmEvent } from './alarm-event.entity.js';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import type { AlarmState } from './alarm-rules.js';
 
 // Describes the existing "alarms" table to TypeORM.
@@ -34,8 +33,4 @@ export class Alarm implements AlarmState {
 
   @Column({ name: 'cleared_at', type: 'timestamptz', nullable: true })
   clearedAt: Date | null;
-
-  // The history of this alarm. It is only loaded when we ask for it.
-  @OneToMany(() => AlarmEvent, (event) => event.alarm)
-  events: AlarmEvent[];
 }

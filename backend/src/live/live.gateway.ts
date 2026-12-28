@@ -1,6 +1,6 @@
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import type { Server } from 'socket.io';
-import type { Alarm } from '../alarms/alarm.entity.js';
+import type { AlarmWithCounts } from '../alarms/alarm-counts.js';
 import type { MachineUpdate } from './live.service.js';
 
 // Sends live data to all connected dashboards. It uses the same port as the REST API.
@@ -18,11 +18,11 @@ export class LiveGateway {
   }
 
   // Alarms are rare and important, so they have no one-second limit.
-  sendAlarmCreated(alarm: Alarm): void {
+  sendAlarmCreated(alarm: AlarmWithCounts): void {
     this.server.emit('alarm:created', alarm);
   }
 
-  sendAlarmUpdated(alarm: Alarm): void {
+  sendAlarmUpdated(alarm: AlarmWithCounts): void {
     this.server.emit('alarm:updated', alarm);
   }
 }
